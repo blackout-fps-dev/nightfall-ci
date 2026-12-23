@@ -25,13 +25,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: fetch the game project from the private repository (read-only deploy key)
-        uses: actions/checkout@v4
-        with:
-          repository: blackout-fps-dev/nightfall
-          ref: main
-          ssh-key: ${{ secrets.NIGHTFALL_SSH_KEY }}
-          path: src
+      - name: fetch the game project from the private repository
+        env:
+          TOKEN: ${{ secrets.NIGHTFALL_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf src
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/blackout-fps-dev/nightfall.git" src
 
       - name: show what was fetched
         run: |

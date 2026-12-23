@@ -39,6 +39,8 @@ ls "$BUILTIN" | head -30 || true
 if [ -d "$BUILTIN/com.unity.ugui" ]; then
   rm -rf "$PROJ/Packages/com.unity.ugui"
   cp -r "$BUILTIN/com.unity.ugui" "$PROJ/Packages/com.unity.ugui"
+  # the package ships its own NUnit test assemblies; without the test framework they break the compile
+  rm -rf "$PROJ/Packages/com.unity.ugui/Tests" "$PROJ/Packages/com.unity.ugui/Tests.meta"
   python3 - "$PROJ/Packages/manifest.json" <<'PY2'
 import json, sys
 p = sys.argv[1]

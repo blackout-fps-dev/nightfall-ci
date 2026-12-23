@@ -31,6 +31,31 @@ $UNITY -batchmode -nographics -quit -createProject "$PROJ" -logFile /work/create
 echo "createProject exit $?"
 ls -la "$PROJ" || true
 
+echo "=== packages: the Unity 3D template ships uGUI (HUD + touch buttons need it) ==="
+ls "$PROJ/Packages" || true
+cat "$PROJ/Packages/manifest.json" || true
+BUILTIN=/opt/unity/Editor/Data/Resources/PackageManager/BuiltInPackages
+ls "$BUILTIN" | head -30 || true
+if [ -d "$BUILTIN/com.unity.ugui" ]; then
+  rm -rf "$PROJ/Packages/com.unity.ugui"
+  cp -r "$BUILTIN/com.unity.ugui" "$PROJ/Packages/com.unity.ugui"
+  python3 - "$PROJ/Packages/manifest.json" <<'PY2'
+import json, sys
+p = sys.argv[1]
+m = json.load(open(p))
+deps = m.setdefault('dependencies', {})
+deps['com.unity.ugui'] = 'file:com.unity.ugui'
+for mod in ('com.unity.modules.ui', 'com.unity.modules.uielements', 'com.unity.modules.imgui', 'com.unity.modules.textcoreformodule'):
+    deps.setdefault(mod, '1.0.0')
+m['dependencies'] = dict(sorted(deps.items()))
+json.dump(m, open(p, 'w'), indent=2)
+print('manifest now has ugui:', deps['com.unity.ugui'])
+PY2
+else
+  echo "com.unity.ugui NOT FOUND in the image built-in packages"
+fi
+grep -n 'ugui\|modules.ui' "$PROJ/Packages/manifest.json" || true
+
 echo "=== step 2: Active Input Handling = Both ==="
 python3 - "$PROJ/ProjectSettings/ProjectSettings.asset" <<'PY'
 import re, sys

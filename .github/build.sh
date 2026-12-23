@@ -108,8 +108,8 @@ else
   echo "NO APK WAS PRODUCED"
 fi
 echo "=== signature, as apksigner sees it ==="
-APKSIGNER=$(ls /opt/android-sdk/build-tools/*/apksigner /opt/android-sdk/cmdline-tools/*/bin/apksigner 2>/dev/null | head -1)
-AAPT=$(ls /opt/android-sdk/build-tools/*/aapt2 2>/dev/null | head -1)
+APKSIGNER=$(ls /opt/android-sdk/build-tools/*/apksigner 2>/dev/null | head -1 || true)
+AAPT=$(ls /opt/android-sdk/build-tools/*/aapt2 2>/dev/null | head -1 || true)
 if [ -n "$APKSIGNER" ] && [ -f /ci/Builds/Nightfall.apk ]; then
   "$APKSIGNER" verify --verbose --print-certs /ci/Builds/Nightfall.apk 2>&1 | head -25
 else

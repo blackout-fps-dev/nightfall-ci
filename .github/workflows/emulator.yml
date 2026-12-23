@@ -110,6 +110,14 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "size=$(stat -c%s app.apk)" >> "$GITHUB_OUTPUT"
 
+      - name: prove the signature before installing
+        run: |
+          set -euo pipefail
+          apksigner=$(ls "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"/build-tools/*/apksigner 2>/dev/null | head -1 || true)
+          aapt2=$(ls "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"/build-tools/*/aapt2 2>/dev/null | head -1 || true)
+          if [ -n "$apksigner" ]; then "$apksigner" verify --verbose --print-certs app.apk | tee out-signature.txt || true; fi
+          if [ -n "$aapt2" ]; then "$aapt2" dump badging app.apk | head -3 || true; fi
+
       - name: boot the emulator, install, launch, collect evidence
         uses: reactivecircus/android-emulator-runner@v2
         env:

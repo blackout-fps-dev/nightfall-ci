@@ -45,8 +45,6 @@ p = sys.argv[1]
 m = json.load(open(p))
 deps = m.setdefault('dependencies', {})
 deps['com.unity.ugui'] = 'file:com.unity.ugui'
-for mod in ('com.unity.modules.ui', 'com.unity.modules.uielements', 'com.unity.modules.imgui', 'com.unity.modules.textcoreformodule'):
-    deps.setdefault(mod, '1.0.0')
 m['dependencies'] = dict(sorted(deps.items()))
 json.dump(m, open(p, 'w'), indent=2)
 print('manifest now has ugui:', deps['com.unity.ugui'])

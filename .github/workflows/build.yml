@@ -10,12 +10,16 @@ on:
         description: 'unityci editor image'
         default: 'unityci/editor:ubuntu-6000.3.30f1-android-4'
         type: string
+      source_ref:
+        description: 'branch or commit of the private game repo to build'
+        default: 'main'
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: nightfall-${{ github.ref }}
+  group: nightfall-${{ inputs.source_ref || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +35,8 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf src
-          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/blackout-fps-dev/nightfall.git" src
+          git clone "https://x-access-token:${TOKEN}@github.com/blackout-fps-dev/nightfall.git" src
+          git -C src checkout "${{ inputs.source_ref || 'main' }}"
 
       - name: show what was fetched
         run: |
@@ -52,12 +57,15 @@ jobs:
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          NIGHTFALL_KEYSTORE_B64: ${{ secrets.NIGHTFALL_KEYSTORE_B64 }}
+          NIGHTFALL_KEYSTORE_PASS: ${{ secrets.NIGHTFALL_KEYSTORE_PASS }}
           IMAGE: ${{ inputs.image }}
         run: |
           set -euo pipefail
           mkdir -p Builds
           docker run --rm --user root -v "$PWD:/ci" -w /ci \
-            -e UNITY_EMAIL -e UNITY_PASSWORD -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e NIGHTFALL_KEYSTORE_B64 -e NIGHTFALL_KEYSTORE_PASS \
+            -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
             "$IMAGE" bash -lc 'git config --global --add safe.directory /ci/src; bash /ci/.github/build.sh'
 
       - name: is the apk signed

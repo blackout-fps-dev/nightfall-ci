@@ -26,6 +26,17 @@ if [ "$rc" != "0" ] && ! grep -qiE "success|activated" /tmp/lic.log; then
   echo "ACTIVATION DID NOT CONFIRM - carrying on, Unity will say so if the licence is missing"
 fi
 
+echo "=== release keystore ==="
+mkdir -p /work/keys
+if [ -n "${NIGHTFALL_KEYSTORE_B64:-}" ]; then
+  printf '%s' "$NIGHTFALL_KEYSTORE_B64" | base64 -d > /work/keys/nightfall.jks
+  export NIGHTFALL_KEYSTORE=/work/keys/nightfall.jks
+  export NIGHTFALL_KEYSTORE_PASS
+  echo "keystore written: $(stat -c%s /work/keys/nightfall.jks) bytes"
+else
+  echo "NO KEYSTORE SECRET - the debug key would be used"
+fi
+
 echo "=== step 1: new Unity project ==="
 $UNITY -batchmode -nographics -quit -createProject "$PROJ" -logFile /work/create.log
 echo "createProject exit $?"
@@ -96,6 +107,18 @@ if [ -f "$PROJ/Builds/Nightfall.apk" ]; then
 else
   echo "NO APK WAS PRODUCED"
 fi
+echo "=== signature, as apksigner sees it ==="
+APKSIGNER=$(ls /opt/android-sdk/build-tools/*/apksigner /opt/android-sdk/cmdline-tools/*/bin/apksigner 2>/dev/null | head -1)
+AAPT=$(ls /opt/android-sdk/build-tools/*/aapt2 2>/dev/null | head -1)
+if [ -n "$APKSIGNER" ] && [ -f /ci/Builds/Nightfall.apk ]; then
+  "$APKSIGNER" verify --verbose --print-certs /ci/Builds/Nightfall.apk 2>&1 | head -25
+else
+  echo "apksigner not found at $APKSIGNER"
+fi
+if [ -n "$AAPT" ] && [ -f /ci/Builds/Nightfall.apk ]; then
+  "$AAPT" dump badging /ci/Builds/Nightfall.apk 2>/dev/null | head -3
+fi
+
 mkdir -p /ci/Builds
 cp /work/build.log /ci/Builds/unity-build.log 2>/dev/null || true
 cp /work/create.log /ci/Builds/unity-create.log 2>/dev/null || true

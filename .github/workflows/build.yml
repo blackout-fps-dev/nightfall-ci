@@ -1,0 +1,96 @@
+# NIGHTFALL build plumbing. Public on purpose (public repositories get free Actions minutes);
+# the game itself stays in the private repository blackout-fps-dev/nightfall and is read here
+# with a read-only token. Nothing in this repository is game code.
+name: nightfall
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: 'unityci editor image'
+        default: 'unityci/editor:ubuntu-6000.3.30f1-android-4'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightfall-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fetch the game project from the private repository
+        env:
+          TOKEN: ${{ secrets.NIGHTFALL_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf src
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/blackout-fps-dev/nightfall.git" src
+          echo "source:"
+          ( cd src && git log -1 --format='%H %ad %s' && find Assets -name '*.cs' | wc -l )
+
+      - name: free disk space for the unity image
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: pull the unity editor image
+        run: docker pull "${{ inputs.image }}"
+
+      - name: create the project, run his menu item, build the apk
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          IMAGE: ${{ inputs.image }}
+        run: |
+          set -euo pipefail
+          mkdir -p Builds
+          docker run --rm --user root -v "$PWD:/ci" -w /ci \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
+            "$IMAGE" bash -lc 'git config --global --add safe.directory /ci/src; bash /ci/.github/build.sh'
+
+      - name: is the apk signed
+        if: always()
+        run: |
+          apk=$(ls Builds/*.apk 2>/dev/null | head -1) || true
+          if [ -n "$apk" ]; then
+            ls -l "$apk"
+            aapt=$(ls /usr/local/lib/android/sdk/build-tools/*/aapt 2>/dev/null | head -1 || true)
+            [ -n "$aapt" ] && "$aapt" dump badging "$apk" | head -5 || true
+            apksigner=$(ls /usr/local/lib/android/sdk/build-tools/*/apksigner 2>/dev/null | head -1 || true)
+            if [ -n "$apksigner" ]; then "$apksigner" verify --print-certs "$apk" || true; fi
+          else
+            echo "no apk"
+          fi
+
+      - name: keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightfall-build-${{ github.run_number }}
+          path: |
+            Builds/*.apk
+            Builds/*.log
+          if-no-files-found: warn
+
+      - name: publish the apk as a release asset here
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          apk=$(ls Builds/*.apk 2>/dev/null | head -1) || true
+          if [ -z "$apk" ]; then echo "no apk to publish"; exit 1; fi
+          tag="apk-${{ github.run_number }}"
+          gh release create "$tag" "$apk" --repo "${{ github.repository }}" \
+            --title "NIGHTFALL $tag" --notes "NIGHTFALL build $tag" || \
+            gh release upload "$tag" "$apk" --repo "${{ github.repository }}" --clobber
+          echo "APK: https://github.com/${{ github.repository }}/releases/download/$tag/$(basename "$apk")"

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# NIGHTFALL build plumbing, run inside the unityci android image.
+# It follows Mohammed's steps literally: new Unity project, Active Input Handling = Both,
+# drop Assets/BattlefieldFPS in, run his menu item, add the scene, build an Android APK.
+# Nothing under Assets/BattlefieldFPS is edited here.
+set -o pipefail
+
+UNITY=/opt/unity/Editor/Unity
+PROJ=/work/Game
+mkdir -p /work
+
+echo "=== unity image ==="
+$UNITY -version || true
+
+echo "=== licence activation (personal, same route as the RAHMA builds) ==="
+LC=$(find /opt/unity -name Unity.Licensing.Client -type f | head -1)
+echo "licensing client: $LC"
+set +e
+timeout 240 "$LC" --activate-all --include-personal \
+  --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > /tmp/lic.log 2>&1
+rc=$?
+set -e
+echo "activation exit $rc"
+grep -aiE "success|activat|entitlement|error" /tmp/lic.log | head -10 || true
+if [ "$rc" != "0" ] && ! grep -qiE "success|activated" /tmp/lic.log; then
+  echo "ACTIVATION DID NOT CONFIRM - carrying on, Unity will say so if the licence is missing"
+fi
+
+echo "=== step 1: new Unity project ==="
+$UNITY -batchmode -nographics -quit -createProject "$PROJ" -logFile /work/create.log
+echo "createProject exit $?"
+ls -la "$PROJ" || true
+
+echo "=== step 2: Active Input Handling = Both ==="
+python3 - "$PROJ/ProjectSettings/ProjectSettings.asset" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+if 'activeInputHandler:' in s:
+    s = re.sub(r'activeInputHandler: \d+', 'activeInputHandler: 2', s)
+else:
+    s = s.rstrip('\n') + '\n  activeInputHandler: 2\n'
+open(p, 'w', encoding='utf-8').write(s)
+PY
+grep -n 'activeInputHandler' "$PROJ/ProjectSettings/ProjectSettings.asset" || echo "activeInputHandler line not found"
+
+echo "=== step 3: copy Assets/BattlefieldFPS (unmodified) ==="
+mkdir -p "$PROJ/Assets"
+cp -r /ci/src/Assets/BattlefieldFPS "$PROJ/Assets/"
+cp -r /ci/src/Assets/CI "$PROJ/Assets/"
+find "$PROJ/Assets" -name '*.cs' | wc -l
+( cd /ci/src && git log -1 --format='source commit %H %ad' ) || true
+
+echo "=== steps 4-5: run the menu item, add the scene, build the APK ==="
+set +e
+$UNITY -batchmode -nographics -projectPath "$PROJ" \
+  -executeMethod NightfallBuild.BuildApk -buildTarget Android -quit \
+  -logFile /work/build.log
+echo "UNITY EXIT $?"
+set -e
+
+echo "=== compile / build errors, as they are ==="
+grep -aE "error CS|warning CS|Scripts have compiler errors|Compilation failed|Exception|NIGHTFALL:" /work/build.log | head -80 || true
+
+echo "=== result ==="
+grep -a "NIGHTFALL:" /work/build.log | tail -20 || true
+ls -la "$PROJ/Builds" 2>/dev/null || true
+if [ -f "$PROJ/Builds/Nightfall.apk" ]; then
+  cp "$PROJ/Builds/Nightfall.apk" /ci/Builds/Nightfall.apk 2>/dev/null || { mkdir -p /ci/Builds && cp "$PROJ/Builds/Nightfall.apk" /ci/Builds/Nightfall.apk; }
+  echo "APK COPIED $(stat -c%s /ci/Builds/Nightfall.apk) bytes"
+else
+  echo "NO APK WAS PRODUCED"
+fi
+mkdir -p /ci/Builds
+cp /work/build.log /ci/Builds/unity-build.log 2>/dev/null || true
+cp /work/create.log /ci/Builds/unity-create.log 2>/dev/null || true
+if grep -qaE "error CS|Scripts have compiler errors" /work/build.log; then echo "COMPILE FAILED"; exit 1; fi
+if [ ! -f /ci/Builds/Nightfall.apk ]; then echo "NO APK - see the log"; exit 1; fi
+echo "BUILD OK"

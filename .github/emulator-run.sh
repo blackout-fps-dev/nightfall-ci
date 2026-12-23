@@ -3,23 +3,27 @@
 # Kept as a real file because that action executes every line of its inline `script:` separately
 # with sh -c, which breaks multi-line bash.
 #
-# Env: WAIT_SECONDS (default 75), TAPS (default true)
+# Env: WAIT_SECONDS (default 90)
+# Produces, under out/:
+#   01-launch.png          the first frame after the app starts
+#   02-hud.png             the HUD after the scene settled
+#   03-weapon-1.png .. 06-weapon-4.png   one shot per weapon button (1..4)
+#   07-move.png            after a joystick drag (moving)
+#   08-fire.png            while firing
+#   09-after-30s.png       thirty seconds into the match
+#   gameplay.mp4           ~12 s screen recording of moving + firing
+#   logcat-*.txt, verdict.txt
 set -uo pipefail
 
-WAIT="${WAIT_SECONDS:-75}"
-TAPS="${TAPS:-true}"
+WAIT="${WAIT_SECONDS:-90}"
 mkdir -p out
 
 echo "--- emulator ---"
 adb devices
 echo "sdk: $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
-echo "release: $(adb shell getprop ro.build.version.release | tr -d '\r')"
-echo "abi: $(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
 adb shell wm size | tr -d '\r' | tee out/wm-size.txt
 
 echo "--- silence system overlays ---"
-# the fullscreen education popup and the crash/ANR dialogs of other processes would sit on top of
-# the game and ruin the screenshot; our own crashes are caught from logcat and the process check.
 adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell settings put global window_animation_scale 0 || true
@@ -62,21 +66,64 @@ echo "--- launch ---"
 adb logcat -c || true
 adb shell am start -W -n "$act" > out/am-start.txt 2>&1 || true
 cat out/am-start.txt
-echo "waiting ${WAIT}s"
+
+# the game runs in landscape, so the framebuffer size is not wm size; take it from a shot
+adb exec-out screencap -p > out/01-launch.png
+read -r FW FH <<EOF
+$(python3 -c "
+import struct
+d=open('out/01-launch.png','rb').read(33)
+print(struct.unpack('>I',d[16:20])[0], struct.unpack('>I',d[20:24])[0])
+" 2>/dev/null || echo "0 0")
+EOF
+echo "framebuffer: ${FW}x${FH}" | tee out/framebuffer.txt
+
+W=${FW:-1280}; H=${FH:-720}
+if [ "$W" -lt "$H" ]; then
+  size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  W=${size%x*}; H=${size#*x}
+fi
+tap() { adb shell input tap "$(awk -v a=$W -v f=$1 'BEGIN{printf "%d",a*f}')" "$(awk -v a=$H -v f=$2 'BEGIN{printf "%d",a*f}')" || true; }
+shot() { adb exec-out screencap -p > "out/$1"; echo "shot $1"; }
+
+echo "--- let the scene load (${WAIT}s) ---"
 sleep "$WAIT"
+shot 02-hud.png
+
+echo "--- the four weapon buttons along the bottom centre ---"
+i=1
+for fx in 0.40 0.455 0.51 0.565; do
+  tap "$fx" 0.955
+  sleep 6
+  shot "0$((i+2))-weapon-$i.png"
+  i=$((i+1))
+done
+
+echo "--- move: drag the joystick on the left ---"
+adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.82}')" \
+                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.62}')" 1200 || true
+sleep 4
+shot 07-move.png
+
+echo "--- record ~12 s of moving and firing ---"
+adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/gameplay.mp4 &
+RECPID=$!
+sleep 2
+tap 0.11 0.62            # push the joystick forward again (running)
+sleep 1
+for n in 1 2 3 4 5 6; do tap 0.86 0.78; sleep 1; done   # fire button
+sleep 1
+adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.7}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.5}')" \
+                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.4}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.5}')" 600 || true
+wait $RECPID || true
+sleep 2
+adb pull /sdcard/gameplay.mp4 out/gameplay.mp4 2>/dev/null && ls -l out/gameplay.mp4 || echo "no video pulled"
+shot 08-fire.png
+
+sleep 20
+shot 09-after-30s.png
 
 echo "--- evidence ---"
-adb exec-out screencap -p > out/01-after-launch.png
-# the game runs in landscape, so the framebuffer size is not wm size; take it from the png itself
-shot_size=$(python3 -c "
-import struct
-d = open('out/01-after-launch.png','rb').read(33)
-print(struct.unpack('>I', d[16:20])[0], struct.unpack('>I', d[20:24])[0])
-" 2>/dev/null || echo "0 0")
-fw=${shot_size% *}
-fh=${shot_size#* }
-echo "framebuffer: ${fw}x${fh}" | tee out/framebuffer.txt
-echo "focused window: $(adb shell dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus' | tr -d '\r')" | tee out/focus.txt
 adb shell dumpsys activity activities > out/activity.txt 2>&1 || true
 adb shell ps -A > out/ps.txt 2>&1 || true
 adb logcat -d -v time > out/logcat-full.txt 2>&1 || true
@@ -84,72 +131,23 @@ adb logcat -b crash -d -v time > out/logcat-crash.txt 2>&1 || true
 grep -aE 'AndroidRuntime|FATAL|SIGSEGV|signal 11|Unity|libc  |ANR in|Force finishing' \
   out/logcat-full.txt > out/logcat-interesting.txt || true
 
-if [ "$TAPS" = "true" ]; then
-  echo "--- taps ---"
-  w=${fw:-1080}
-  h=${fh:-2340}
-  if [ "$w" -lt "$h" ]; then
-    size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
-    w=${size%x*}
-    h=${size#*x}
-  fi
-  # fraction of the framebuffer, default the "start" button of the RAHMA menu; override per run
-  TAP="${TAP_XY:-0.86,0.78}"
-  tx=$(awk -v a="$w" -v f="${TAP%,*}" 'BEGIN{printf "%d", a*f}')
-  ty=$(awk -v a="$h" -v f="${TAP#*,}" 'BEGIN{printf "%d", a*f}')
-  echo "framebuffer ${w}x${h}, tapping ${tx},${ty} (fraction ${TAP})"
-  adb shell input tap "$tx" "$ty" || true
-  sleep 15
-  adb exec-out screencap -p > out/02-after-start-tap.png
-  # a couple of ordinary in-game touches, to see whether a frame survives input
-  adb shell input swipe $((w * 3 / 4)) $((h / 2)) $((w / 4)) $((h / 2)) 300 || true
-  sleep 4
-  adb shell input tap $((w / 2)) $((h * 3 / 4)) || true
-  sleep 6
-  adb exec-out screencap -p > out/03-after-taps.png
-  adb logcat -d -v time > out/logcat-full.txt 2>&1 || true
-  grep -aE 'AndroidRuntime|FATAL|SIGSEGV|signal 11|Unity|libc  |ANR in|Force finishing' \
-    out/logcat-full.txt > out/logcat-interesting.txt || true
-fi
-
-echo "--- anything the app wrote on the device ---"
-adb shell ls -l /sdcard/Download/ 2>/dev/null | tr -d '\r' | tee out/downloads-dir.txt || true
-for f in /sdcard/Download/rahma-diag.txt /sdcard/Download/*.txt; do
-  adb pull "$f" out/ 2>/dev/null && echo "pulled $f" || true
-done
-
 echo "--- verdict ---"
 pid=$(adb shell pidof "$pkg" | tr -d '\r' | awk '{print $1}')
-if [ -z "$pid" ]; then
-  pid=$(adb shell ps -A | tr -d '\r' | awk -v p="$pkg" 'index($0, p) {print $2; exit}')
-fi
-alive=no
-[ -n "$pid" ] && alive=yes
+alive=no; [ -n "$pid" ] && alive=yes
 fatal=no
-if grep -aqE 'FATAL EXCEPTION|AndroidRuntime: FATAL|FATAL: main|SIGSEGV' out/logcat-full.txt; then
-  fatal=yes
-fi
+if grep -aqE 'FATAL EXCEPTION|AndroidRuntime: FATAL|FATAL: main|SIGSEGV' out/logcat-full.txt; then fatal=yes; fi
 frames=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'Total frames rendered' || true)
 {
   echo "apk: ${APK_URL:-unknown}"
   echo "package: $pkg"
   echo "activity: $act"
-  echo "process alive after ${WAIT}s: $alive (pid=${pid:-none})"
+  echo "process alive at the end: $alive (pid=${pid:-none})"
   echo "fatal in logcat: $fatal"
   echo "frames: ${frames:-unknown}"
   echo "last unity lines:"
   grep -a 'Unity' out/logcat-full.txt | tail -8 | sed 's/^/  /' || true
 } | tee out/verdict.txt
 
-grep -aE 'ResumedActivity|mResumedActivity' out/activity.txt | head -3 || true
-
-if [ "$alive" != "yes" ]; then
-  echo "APP PROCESS IS NOT ALIVE - the app did not stay running"
-  exit 1
-fi
-if [ "$fatal" = "yes" ]; then
-  echo "FATAL EXCEPTION IN LOGCAT"
-  grep -aE -A 25 'FATAL EXCEPTION|AndroidRuntime: FATAL' out/logcat-full.txt | head -60
-  exit 1
-fi
+if [ "$alive" != "yes" ]; then echo "APP PROCESS IS NOT ALIVE"; exit 1; fi
+if [ "$fatal" = "yes" ]; then echo "FATAL EXCEPTION IN LOGCAT"; grep -aE -A 25 'FATAL EXCEPTION' out/logcat-full.txt | head -60; exit 1; fi
 echo "APP STAYED UP WITH NO FATAL EXCEPTION"

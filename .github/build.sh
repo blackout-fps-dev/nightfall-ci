@@ -84,6 +84,7 @@ echo "=== step 3: copy Assets/BattlefieldFPS (unmodified) ==="
 mkdir -p "$PROJ/Assets"
 cp -r /ci/src/Assets/BattlefieldFPS "$PROJ/Assets/"
 cp -r /ci/src/Assets/CI "$PROJ/Assets/"
+if [ -d /ci/src/Assets/NightfallAddons ]; then cp -r /ci/src/Assets/NightfallAddons "$PROJ/Assets/"; fi
 find "$PROJ/Assets" -name '*.cs' | wc -l
 ( cd /ci/src && git log -1 --format='source commit %H %ad' ) || true
 

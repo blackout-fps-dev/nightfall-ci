@@ -90,21 +90,6 @@ echo "--- let the scene load (${WAIT}s) ---"
 sleep "$WAIT"
 shot 02-hud.png
 
-echo "--- the four weapon buttons along the bottom centre ---"
-i=1
-for fx in 0.40 0.455 0.51 0.565; do
-  tap "$fx" 0.955
-  sleep 6
-  shot "0$((i+2))-weapon-$i.png"
-  i=$((i+1))
-done
-
-echo "--- move: drag the joystick on the left ---"
-adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.82}')" \
-                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.62}')" 1200 || true
-sleep 4
-shot 07-move.png
-
 echo "--- reload: the frames that matter ---"
 # spend a few rounds first, otherwise RLD has nothing to do
 tap 0.86 0.78; sleep 1
@@ -121,6 +106,21 @@ sleep 1
 shot 13-reload-d.png
 sleep 2
 shot 14-reload-e.png
+
+echo "--- the four weapon buttons along the bottom centre ---"
+i=1
+for fx in 0.40 0.455 0.51 0.565; do
+  tap "$fx" 0.955
+  sleep 6
+  shot "0$((i+2))-weapon-$i.png"
+  i=$((i+1))
+done
+
+echo "--- move: drag the joystick on the left ---"
+adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.82}')" \
+                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.62}')" 1200 || true
+sleep 4
+shot 07-move.png
 
 echo "--- record ~12 s of moving and firing ---"
 adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/gameplay.mp4 &

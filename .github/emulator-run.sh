@@ -105,6 +105,18 @@ adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$
 sleep 4
 shot 07-move.png
 
+echo "--- reload: the frames that matter ---"
+# RLD sits at the lower right of the touch cluster; grab the hand at four moments of the reload
+tap 0.83 0.79
+sleep 1
+shot 10-reload-a.png
+sleep 1
+shot 11-reload-b.png
+sleep 1
+shot 12-reload-c.png
+sleep 2
+shot 13-reload-d.png
+
 echo "--- record ~12 s of moving and firing ---"
 adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/gameplay.mp4 &
 RECPID=$!

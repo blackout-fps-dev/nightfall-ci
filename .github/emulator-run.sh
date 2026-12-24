@@ -106,16 +106,21 @@ sleep 4
 shot 07-move.png
 
 echo "--- reload: the frames that matter ---"
-# RLD sits at the lower right of the touch cluster; grab the hand at four moments of the reload
-tap 0.83 0.79
-sleep 1
+# spend a few rounds first, otherwise RLD has nothing to do
+tap 0.86 0.78; sleep 1
+tap 0.86 0.78; sleep 1
+tap 0.86 0.78; sleep 1
 shot 10-reload-a.png
+# RLD, then four moments through the reload (about 0.4 s apart)
+adb shell input tap "$(awk -v a=$W 'BEGIN{printf "%d",a*0.814}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.784}')" || true
 sleep 1
 shot 11-reload-b.png
 sleep 1
 shot 12-reload-c.png
-sleep 2
+sleep 1
 shot 13-reload-d.png
+sleep 2
+shot 14-reload-e.png
 
 echo "--- record ~12 s of moving and firing ---"
 adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/gameplay.mp4 &

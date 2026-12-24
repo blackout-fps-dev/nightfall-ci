@@ -94,10 +94,10 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${TAG:-}" ]; then
-            url=$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            url=$(curl -fsSL -H "Authorization: Bearer ${{ secrets.NIGHTFALL_TOKEN }}" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
               | jq -r '[.assets[] | select(.name | test("(?i)\\.apk$"))][0].browser_download_url // empty')
           else
-            url=$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=50" \
+            url=$(curl -fsSL -H "Authorization: Bearer ${{ secrets.NIGHTFALL_TOKEN }}" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=50" \
               | jq -r '[.[] | select(.draft | not)
                        | {at: .published_at,
                           url: ([.assets[] | select(.name | test("(?i)\\.apk$"))][0].browser_download_url // null)}]

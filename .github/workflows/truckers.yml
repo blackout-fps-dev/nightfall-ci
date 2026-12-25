@@ -43,6 +43,19 @@ jobs:
       - name: pull the unity editor image
         run: docker pull unityci/editor:ubuntu-6000.3.30f1-android-4
 
+      # a C# error should cost two minutes, not sixteen: this opens the project in batch
+      # mode and exits, which is enough for Unity to compile every script
+      - name: compile check
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          docker run --rm --user root -v "$PWD:/ci" -w /ci \
+            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
+            unityci/editor:ubuntu-6000.3.30f1-android-4 bash -lc 'bash /ci/.github/truckers-compile-check.sh'
+
       - name: create the project and build the apk
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}

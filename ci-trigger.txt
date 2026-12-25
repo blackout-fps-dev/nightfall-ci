@@ -35,3 +35,5 @@ trigger build 53: rounded binnacle under the brow 21:49Z
 trigger build 54: separate dial faces, soft glass, lifted binnacle 22:22Z
 
 trigger build 55: glass reflection line 22:55Z
+
+trigger build 56: shadow-casting cab lamp and binnacle backlight 23:23Z

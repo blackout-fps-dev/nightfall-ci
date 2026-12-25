@@ -11,3 +11,4 @@ build 34: dash found by region
 build 35: cluster size and reach
 build 36: stills show the real world-space cluster
 build 38: cluster faces the driver in the sweep
+build 39: centre test for the cluster canvas

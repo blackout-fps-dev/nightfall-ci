@@ -1,1 +1,1 @@
-build trigger 7 - truck placed by measured bounds, six stills
+build trigger 8 - compiles again, trailer on the fifth wheel

@@ -29,6 +29,17 @@ adb logcat -c || true
 adb shell am start -W -n "$act" > out/am-start.txt 2>&1 || true
 cat out/am-start.txt
 
+# a cold software-rendered emulator sometimes kills the app on its first launch: make sure
+# it is really up before driving, and relaunch if it is not
+for attempt in 1 2 3; do
+  sleep 8
+  if adb shell pidof "$pkg" 2>/dev/null | tr -d '\r' | grep -q .; then echo "app up on attempt $attempt"; break; fi
+  echo "app not running after launch attempt $attempt, relaunching"
+  adb shell input keyevent KEYCODE_HOME || true
+  adb logcat -c || true
+  adb shell am start -W -n "$act" >> out/am-start.txt 2>&1 || true
+done
+
 shot() { adb exec-out screencap -p > "out/$1"; echo "shot $1"; }
 
 adb exec-out screencap -p > out/00-launch.png

@@ -98,6 +98,14 @@ else
   echo "no asset package supplied"
 fi
 
+echo "=== inventory of what the package brought in ==="
+if [ -n "${ASSET_PACKAGE:-}" ] && [ -f "$ASSET_PACKAGE" ]; then
+  $UNITY -batchmode -nographics -projectPath "$PROJ" \
+    -executeMethod NightfallAssetInventory.Report -quit -logFile /work/inventory.log
+  echo "inventory exit $?"
+  grep -a "NIGHTFALL-INVENTORY" /work/inventory.log | head -120 || true
+fi
+
 echo "=== steps 4-5: run the menu item, add the scene, build the APK ==="
 set +e
 $UNITY -batchmode -nographics -projectPath "$PROJ" \

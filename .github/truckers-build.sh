@@ -74,9 +74,14 @@ $UNITY -batchmode -nographics -projectPath "$PROJ" \
 echo "UNITY EXIT $?"
 set -e
 
-echo "=== step 5: render the in-engine stills (needs a graphics context, so no -nographics) ==="
+echo "=== step 5: render the in-engine stills (Unity needs an X display for that) ==="
+if ! command -v xvfb-run >/dev/null 2>&1; then
+  echo "installing xvfb"
+  (apt-get update -qq && apt-get install -y -qq xvfb) > /tmp/apt-xvfb.log 2>&1 || tail -5 /tmp/apt-xvfb.log
+fi
+command -v xvfb-run && echo "xvfb-run present" || echo "NO XVFB"
 set +e
-$UNITY -batchmode -projectPath "$PROJ" -executeMethod TruckBuild.RenderStillsOnly -quit -logFile /work/stills.log
+xvfb-run -a --server-args="-screen 0 1280x720x24" $UNITY -batchmode -projectPath "$PROJ" -executeMethod TruckBuild.RenderStillsOnly -quit -logFile /work/stills.log
 echo "stills exit $?"
 grep -aE "TRUCKERS:|GfxDevice|no graphics|Exception" /work/stills.log | tail -12 || true
 cp /work/stills.log /ci/Builds/stills.log 2>/dev/null || true

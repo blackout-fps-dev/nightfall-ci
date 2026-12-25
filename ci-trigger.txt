@@ -2,3 +2,4 @@ build trigger 19 - PhysicsMaterial rename fix
 build 26: velocity drive and pedal logging
 build 27: wake the body, no sleeping, body state in the log
 build 28: both bodies on the road surface, drive the pair
+build 29: rolling resistance on the bodies

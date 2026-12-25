@@ -1,1 +1,1 @@
-build trigger 11 - truck upright, cockpit on the real cab
+build trigger 12 - cluster on the dash, wheels with rims

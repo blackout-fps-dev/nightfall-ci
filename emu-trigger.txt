@@ -1,1 +1,1 @@
-emulator run 6 for truckers-21 - collider body
+emulator run 7 for truckers-24 - does it drive

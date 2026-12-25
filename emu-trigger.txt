@@ -1,1 +1,1 @@
-emulator run 5 for truckers-20 - physics fix
+emulator run 6 for truckers-21 - collider body

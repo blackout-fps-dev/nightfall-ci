@@ -1,0 +1,82 @@
+# Emulator evidence for the map builds only. It refuses any tag that is not nightfall-map-*,
+# so it can never install a truckers or an older apk-NN build by accident.
+name: nightfall-map-emulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'release tag to test, must start with nightfall-map-'
+        required: true
+        type: string
+      wait_seconds:
+        description: 'seconds the app is left running before evidence is collected'
+        default: '90'
+        type: string
+      taps:
+        description: 'send a few taps and swipes to get past a start screen (true/false)'
+        default: 'true'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightfall-map-emulator
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: the tag has to be one of ours
+        run: |
+          set -euo pipefail
+          case "${{ inputs.tag }}" in
+            nightfall-map-*) echo "tag ok: ${{ inputs.tag }}" ;;
+            *) echo "refusing tag ${{ inputs.tag }}: not a nightfall-map build"; exit 1 ;;
+          esac
+
+      - name: check that this runner can actually do KVM
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm || true; ls -l /dev/kvm; else echo "no /dev/kvm"; exit 1; fi
+
+      - uses: actions/checkout@v4
+
+      - name: download that exact apk
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          url=$(curl -fsSL -H "Authorization: Bearer ${{ secrets.NIGHTFALL_TOKEN }}" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            | jq -r '[.assets[] | select(.name | test("(?i)\\.apk$"))][0].browser_download_url // empty')
+          [ -n "$url" ] || { echo "no apk asset on $TAG"; exit 1; }
+          curl -fL --retry 3 -o app.apk "$url"
+          ls -l app.apk
+
+      - name: boot the emulator, install, launch, collect evidence
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WAIT_SECONDS: ${{ inputs.wait_seconds }}
+          TAPS: ${{ inputs.taps }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: >-
+            -no-window -no-snapshot -no-boot-anim -no-audio
+            -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: bash .github/emulator-run.sh
+
+      - name: keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: map-emulator-${{ github.run_number }}
+          path: out/
+          if-no-files-found: warn

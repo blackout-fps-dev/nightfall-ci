@@ -37,3 +37,5 @@ trigger build 54: separate dial faces, soft glass, lifted binnacle 22:22Z
 trigger build 55: glass reflection line 22:55Z
 
 trigger build 56: shadow-casting cab lamp and binnacle backlight 23:23Z
+
+trigger build 57: round glass controls, dev readouts gone 23:54Z

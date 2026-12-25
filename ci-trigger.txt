@@ -1,1 +1,1 @@
-build trigger 17 - drive force over friction, full session log
+build trigger 18 - honest acceleration 1.15 m/s2

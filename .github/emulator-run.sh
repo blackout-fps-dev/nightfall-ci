@@ -116,6 +116,18 @@ for fx in 0.40 0.455 0.51 0.565; do
   i=$((i+1))
 done
 
+echo "--- back to the rifle (M416) so the clip is the rifle, not the shotgun ---"
+tap 0.40 0.955
+sleep 3
+shot 09-rifle.png
+
+echo "--- aim down sight, same session ---"
+tap 0.816 0.637
+sleep 2
+shot 10-ads.png
+tap 0.816 0.637
+sleep 1
+
 echo "--- move: drag the joystick on the left ---"
 adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.82}')" \
                      "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.62}')" 1200 || true

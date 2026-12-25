@@ -1,0 +1,79 @@
+# Truckers build line.
+# Lives in the public nightfall-ci repository because public repositories get free
+# Actions minutes and this repository already holds the Unity licence secrets.
+# The game itself stays in its own repository and is cloned here.
+name: truckers
+
+on:
+  push:
+    branches: [ truckers ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: truckers
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fetch the truck project
+        run: |
+          set -euo pipefail
+          rm -rf src
+          git clone --depth 1 "${TRUCKERS_SOURCE}" src
+          git -C src log -1 --format='%H %ad %s'
+        env:
+          TRUCKERS_SOURCE: ${{ vars.TRUCKERS_SOURCE || 'https://github.com/blackout-fps-dev/truckers.git' }}
+
+      - name: free disk space for the unity image
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: pull the unity editor image
+        run: docker pull unityci/editor:ubuntu-6000.3.30f1-android-4
+
+      - name: create the project and build the apk
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p Builds
+          docker run --rm --user root -v "$PWD:/ci" -w /ci \
+            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
+            unityci/editor:ubuntu-6000.3.30f1-android-4 bash -lc 'bash /ci/.github/truckers-build.sh'
+
+      - name: keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: truckers-build-${{ github.run_number }}
+          path: |
+            Builds/*.apk
+            Builds/*.log
+          if-no-files-found: warn
+
+      - name: publish the apk as a release asset here
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          apk=$(ls Builds/*.apk 2>/dev/null | head -1) || true
+          if [ -z "$apk" ]; then echo "no apk to publish"; exit 1; fi
+          tag="truckers-${{ github.run_number }}"
+          gh release create "$tag" "$apk" --repo "${{ github.repository }}" \
+            --title "TRUCKERS $tag" --notes "Truckers build $tag" || \
+            gh release upload "$tag" "$apk" --repo "${{ github.repository }}" --clobber
+          echo "APK: https://github.com/${{ github.repository }}/releases/download/$tag/$(basename "$apk")"

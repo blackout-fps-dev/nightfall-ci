@@ -1,0 +1,81 @@
+name: truckers-emulator
+
+on:
+  push:
+    branches: [ truckers-emu ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: truckers-emulator
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: usable KVM
+        run: |
+          sudo chmod 666 /dev/kvm 2>/dev/null || true
+          ls -l /dev/kvm || echo "no kvm"
+
+      - name: newest truckers apk
+        id: apk
+        run: |
+          set -euo pipefail
+          url=$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            | jq -r '[.[] | select(.tag_name | startswith("truckers-"))
+                     | {at: .published_at,
+                        url: ([.assets[] | select(.name | test("(?i)\\.apk$"))][0].browser_download_url // null)}]
+                     | map(select(.url)) | sort_by(.at) | last | .url // empty')
+          echo "apk: $url"
+          [ -n "$url" ] || { echo "no truckers apk in the releases"; exit 1; }
+          curl -fL --retry 3 -o app.apk "$url"
+          ls -l app.apk
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: boot the emulator, install, collect evidence
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WAIT_SECONDS: '70'
+          APK_URL: ${{ steps.apk.outputs.url }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          force-avd-creation: true
+          disable-animations: true
+          emulator-options: >-
+            -no-window -no-snapshot -no-boot-anim -no-audio
+            -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: bash .github/truckers-emulator-run.sh
+
+      - name: publish the evidence as a release asset so it can be fetched
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out || exit 0
+          zip -r ../evidence.zip . >/dev/null 2>&1 || true
+          cd ..
+          tag="truckers-emu-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" evidence.zip --repo "$GITHUB_REPOSITORY" \
+            --title "TRUCKERS evidence $tag" --notes "emulator evidence" || \
+            gh release upload "$tag" evidence.zip --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: verdict in the job summary
+        if: always()
+        run: |
+          {
+            echo "## TRUCKERS emulator ${{ github.run_number }}"
+            echo '```'
+            cat out/verdict.txt 2>/dev/null || echo "no verdict"
+            echo '```'
+            cat out/fps-chase.txt out/fps-cockpit.txt 2>/dev/null || true
+          } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

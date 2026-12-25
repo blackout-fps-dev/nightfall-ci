@@ -10,6 +10,10 @@ on:
         description: 'unityci editor image'
         default: 'unityci/editor:ubuntu-6000.3.30f1-android-4'
         type: string
+      asset_package:
+        description: 'optional .unitypackage URL (a release asset here) to import before building'
+        default: ''
+        type: string
       source_ref:
         description: 'branch or commit of the private game repo to build'
         default: 'main'
@@ -42,6 +46,17 @@ jobs:
         run: |
           cd src && git log -1 --format='%H %ad %s' && find Assets -name '*.cs' | wc -l
 
+      - name: fetch the asset package, if one was given
+        if: inputs.asset_package != ''
+        env:
+          TOKEN: ${{ secrets.NIGHTFALL_TOKEN }}
+          URL: ${{ inputs.asset_package }}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -H "Authorization: token ${TOKEN}" -o "$PWD/asset.unitypackage" "$URL"
+          ls -l "$PWD/asset.unitypackage"
+          file "$PWD/asset.unitypackage" || true
+
       - name: free disk space for the unity image
         run: |
           df -h /
@@ -59,12 +74,13 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           NIGHTFALL_KEYSTORE_B64: ${{ secrets.NIGHTFALL_KEYSTORE_B64 }}
           NIGHTFALL_KEYSTORE_PASS: ${{ secrets.NIGHTFALL_KEYSTORE_PASS }}
+          ASSET_PACKAGE: ${{ inputs.asset_package != '' && '/ci/asset.unitypackage' || '' }}
           IMAGE: ${{ inputs.image }}
         run: |
           set -euo pipefail
           mkdir -p Builds
           docker run --rm --user root -v "$PWD:/ci" -w /ci \
-            -e UNITY_EMAIL -e UNITY_PASSWORD -e NIGHTFALL_KEYSTORE_B64 -e NIGHTFALL_KEYSTORE_PASS \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e NIGHTFALL_KEYSTORE_B64 -e NIGHTFALL_KEYSTORE_PASS -e ASSET_PACKAGE \
             -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
             "$IMAGE" bash -lc 'git config --global --add safe.directory /ci/src; bash /ci/.github/build.sh'
 

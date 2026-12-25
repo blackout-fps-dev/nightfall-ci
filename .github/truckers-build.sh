@@ -74,6 +74,15 @@ $UNITY -batchmode -nographics -projectPath "$PROJ" \
 echo "UNITY EXIT $?"
 set -e
 
+echo "=== step 5: render the in-engine stills (needs a graphics context, so no -nographics) ==="
+set +e
+$UNITY -batchmode -projectPath "$PROJ" -executeMethod TruckBuild.RenderStillsOnly -quit -logFile /work/stills.log
+echo "stills exit $?"
+grep -aE "TRUCKERS:|GfxDevice|no graphics|Exception" /work/stills.log | tail -12 || true
+cp /work/stills.log /ci/Builds/stills.log 2>/dev/null || true
+set -e
+ls -la /ci/Builds/*.png 2>/dev/null || echo "no stills written"
+
 echo "=== compile errors, as they are ==="
 grep -aE "error CS|Scripts have compiler errors|Compilation failed|Exception|TRUCKERS:" /work/build.log | head -100 || true
 

@@ -7,3 +7,4 @@ build 30: cluster in world space, rpm off road speed
 build 31: cluster binnacle, hood and placement
 build 32: binnacle from the windscreen bounds
 build 33: binnacle anchored to the windscreen
+build 34: dash found by region

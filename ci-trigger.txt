@@ -21,3 +21,5 @@ build 45: cluster as real geometry
 build 46: two-sided cluster geometry
 build 47: cluster raised and unlit dials
 build 48: readable dials
+
+trigger build 49: cluster markings in front of the faces, sky dome horizon 19:59Z

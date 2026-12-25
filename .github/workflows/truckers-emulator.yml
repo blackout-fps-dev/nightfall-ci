@@ -26,13 +26,15 @@ jobs:
 
       - name: newest truckers apk
         id: apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          url=$(curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            | jq -r '[.[] | select(.tag_name | startswith("truckers-"))
-                     | {at: .published_at,
-                        url: ([.assets[] | select(.name | test("(?i)\\.apk$"))][0].browser_download_url // null)}]
-                     | map(select(.url)) | sort_by(.at) | last | .url // empty')
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | startswith("truckers-"))
+                   | {at: .published_at,
+                      url: ([.assets[] | select(.name | test("(?i)\\.apk$"))][0].browser_download_url // null)}]
+                   | map(select(.url)) | sort_by(.at) | last | .url // empty')
           echo "apk: $url"
           [ -n "$url" ] || { echo "no truckers apk in the releases"; exit 1; }
           curl -fL --retry 3 -o app.apk "$url"

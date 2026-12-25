@@ -1,2 +1,3 @@
 build trigger 19 - PhysicsMaterial rename fix
 build 26: velocity drive and pedal logging
+build 27: wake the body, no sleeping, body state in the log

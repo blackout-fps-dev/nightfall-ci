@@ -62,6 +62,7 @@ jobs:
           name: truckers-build-${{ github.run_number }}
           path: |
             Builds/*.apk
+            Builds/*.png
             Builds/*.log
           if-no-files-found: warn
 
@@ -71,9 +72,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           apk=$(ls Builds/*.apk 2>/dev/null | head -1) || true
+          shots=$(ls Builds/*.png 2>/dev/null | tr '\n' ' ') || true
           if [ -z "$apk" ]; then echo "no apk to publish"; exit 1; fi
           tag="truckers-${{ github.run_number }}"
-          gh release create "$tag" "$apk" --repo "${{ github.repository }}" \
+          gh release create "$tag" $apk $shots --repo "${{ github.repository }}" \
             --title "TRUCKERS $tag" --notes "Truckers build $tag" || \
-            gh release upload "$tag" "$apk" --repo "${{ github.repository }}" --clobber
+            gh release upload "$tag" $apk $shots --repo "${{ github.repository }}" --clobber
+          ls -la Builds || true
           echo "APK: https://github.com/${{ github.repository }}/releases/download/$tag/$(basename "$apk")"

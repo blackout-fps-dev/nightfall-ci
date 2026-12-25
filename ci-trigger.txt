@@ -33,3 +33,5 @@ trigger build 52: unmirrored dial faces, correct scale, thin glass 21:20Z
 trigger build 53: rounded binnacle under the brow 21:49Z
 
 trigger build 54: separate dial faces, soft glass, lifted binnacle 22:22Z
+
+trigger build 55: glass reflection line 22:55Z

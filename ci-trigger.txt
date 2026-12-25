@@ -9,3 +9,4 @@ build 32: binnacle from the windscreen bounds
 build 33: binnacle anchored to the windscreen
 build 34: dash found by region
 build 35: cluster size and reach
+build 36: stills show the real world-space cluster

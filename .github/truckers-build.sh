@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Truckers build plumbing, run inside the unityci android image.
+# Creates a fresh Unity project, adds glTFast (for the .glb / .gltf models),
+# copies Assets/Truckers in, and runs TruckBuild.BuildApk.
+set -o pipefail
+
+UNITY=/opt/unity/Editor/Unity
+PROJ=/work/Game
+mkdir -p /work
+
+echo "=== unity image ==="
+$UNITY -version || true
+
+echo "=== licence activation ==="
+LC=$(find /opt/unity -name Unity.Licensing.Client -type f | head -1)
+echo "licensing client: $LC"
+set +e
+timeout 240 "$LC" --activate-all --include-personal \
+  --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > /tmp/lic.log 2>&1
+rc=$?
+set -e
+echo "activation exit $rc"
+grep -aiE "success|activat|entitlement|error" /tmp/lic.log | head -10 || true
+
+echo "=== step 1: new Unity project ==="
+$UNITY -batchmode -nographics -quit -createProject "$PROJ" -logFile /work/create.log
+echo "createProject exit $?"
+ls -la "$PROJ" || true
+
+echo "=== packages: glTFast for the models, ugui for the touch controls ==="
+BUILTIN=/opt/unity/Editor/Data/Resources/PackageManager/BuiltInPackages
+if [ -d "$BUILTIN/com.unity.ugui" ]; then
+  rm -rf "$PROJ/Packages/com.unity.ugui"
+  cp -r "$BUILTIN/com.unity.ugui" "$PROJ/Packages/com.unity.ugui"
+  rm -rf "$PROJ/Packages/com.unity.ugui/Tests" "$PROJ/Packages/com.unity.ugui/Tests.meta"
+fi
+python3 - "$PROJ/Packages/manifest.json" <<'PY2'
+import json, sys
+p = sys.argv[1]
+m = json.load(open(p))
+deps = m.setdefault('dependencies', {})
+deps['com.unity.ugui'] = 'file:com.unity.ugui'
+deps['com.unity.cloud.gltfast'] = '6.0.1'
+m['dependencies'] = dict(sorted(deps.items()))
+json.dump(m, open(p, 'w'), indent=2)
+print('manifest:', json.dumps(deps, indent=1))
+PY2
+
+echo "=== step 2: Active Input Handling = Both ==="
+python3 - "$PROJ/ProjectSettings/ProjectSettings.asset" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+if 'activeInputHandler:' in s:
+    s = re.sub(r'activeInputHandler: \d+', 'activeInputHandler: 2', s)
+else:
+    s = s.rstrip('\n') + '\n  activeInputHandler: 2\n'
+open(p, 'w', encoding='utf-8').write(s)
+PY
+grep -n 'activeInputHandler' "$PROJ/ProjectSettings/ProjectSettings.asset" || echo "activeInputHandler line not found"
+
+echo "=== step 3: copy the truck project assets ==="
+mkdir -p "$PROJ/Assets"
+cp -r /ci/src/Assets/Truckers "$PROJ/Assets/"
+find "$PROJ/Assets" -type f | head -40
+du -sh "$PROJ/Assets"
+( cd /ci/src && git log -1 --format='source commit %H %ad' ) || true
+
+echo "=== step 4: build the apk ==="
+set +e
+$UNITY -batchmode -nographics -projectPath "$PROJ" \
+  -executeMethod TruckBuild.BuildApk -buildTarget Android -quit \
+  -logFile /work/build.log
+echo "UNITY EXIT $?"
+set -e
+
+echo "=== compile errors, as they are ==="
+grep -aE "error CS|Scripts have compiler errors|Compilation failed|Exception|TRUCKERS:" /work/build.log | head -100 || true
+
+echo "=== package resolution problems ==="
+grep -aiE "gltfast|package .*not found|cannot be found|Unable to resolve" /work/build.log | head -30 || true
+
+mkdir -p /ci/Builds
+if [ -f "$PROJ/Builds/Truckers.apk" ]; then
+  cp "$PROJ/Builds/Truckers.apk" /ci/Builds/Truckers.apk
+  echo "APK COPIED $(stat -c%s /ci/Builds/Truckers.apk) bytes"
+else
+  echo "NO APK WAS PRODUCED"
+fi
+cp /work/build.log /ci/Builds/unity-build.log 2>/dev/null || true
+
+APKSIGNER=$(ls /opt/android-sdk/build-tools/*/apksigner 2>/dev/null | head -1 || true)
+if [ -n "$APKSIGNER" ] && [ -f /ci/Builds/Truckers.apk ]; then
+  "$APKSIGNER" verify --verbose --print-certs /ci/Builds/Truckers.apk 2>&1 | head -20 || true
+fi
+
+if grep -qaE "error CS|Scripts have compiler errors" /work/build.log; then echo "COMPILE FAILED"; exit 1; fi
+if [ ! -f /ci/Builds/Truckers.apk ]; then echo "NO APK - see the log"; exit 1; fi
+echo "BUILD OK"

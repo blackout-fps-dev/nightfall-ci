@@ -134,6 +134,11 @@ adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$
 sleep 4
 shot 07-move.png
 
+echo "--- if the round has ended, tap PLAY AGAIN so the clip is live play ---"
+tap 0.50 0.592
+sleep 2
+shot 09b-live.png
+
 echo "--- record ~12 s of moving and firing ---"
 adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/gameplay.mp4 &
 RECPID=$!

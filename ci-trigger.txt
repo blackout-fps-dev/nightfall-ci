@@ -15,3 +15,4 @@ build 39: centre test for the cluster canvas
 build 40: light the model's own cluster
 build 41: emission proof on the cluster material
 build 42: light the binnacle behind the wheel
+build 43: spot light on the dash dials

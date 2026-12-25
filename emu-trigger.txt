@@ -1,1 +1,1 @@
-emulator run 4 for truckers-19 - diagnostics on device
+emulator run 5 for truckers-20 - physics fix

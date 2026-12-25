@@ -27,3 +27,5 @@ trigger build 49: cluster markings in front of the faces, sky dome horizon 19:59
 trigger build 50: sky dome after the skybox, cameras clear to haze 20:31Z
 
 trigger build 51: shaped cluster with numbers, bezel and glass 20:54Z
+
+trigger build 52: unmirrored dial faces, correct scale, thin glass 21:20Z

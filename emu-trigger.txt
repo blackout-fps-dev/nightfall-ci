@@ -1,1 +1,1 @@
-emulator run 2 for truckers-9
+emulator run 3 for truckers-17 - upright truck, cab view, measured fps

@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Runs inside the booted emulator (reactivecircus/android-emulator-runner).
+# Installs the truckers APK, opens it, and captures the evidence build 1 needs:
+#   chase view, cockpit view, the dash gauges, a frame rate measurement.
+set -uo pipefail
+WAIT="${WAIT_SECONDS:-70}"
+mkdir -p out
+
+echo "--- emulator ---"
+adb devices
+adb shell wm size | tr -d '\r' | tee out/wm-size.txt
+
+adb shell settings put secure immersive_mode_confirmations confirmed || true
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global window_animation_scale 0 || true
+adb shell settings put global transition_animation_scale 0 || true
+adb shell settings put global animator_duration_scale 0 || true
+
+echo "--- install ---"
+adb install -r -g app.apk > out/install.txt 2>&1 || { cat out/install.txt; echo "install failed" > out/verdict.txt; exit 1; }
+cat out/install.txt
+
+pkg=$(aapt2=$(ls "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"/build-tools/*/aapt2 2>/dev/null | head -1); "$aapt2" dump badging app.apk 2>/dev/null | sed -n "1s/.*package: name='\([^']*\)'.*/\1/p")
+echo "package: $pkg"
+act=$(adb shell cmd package resolve-activity --brief "$pkg" | tr -d '\r' | tail -1)
+echo "activity: $act"
+
+adb logcat -c || true
+adb shell am start -W -n "$act" > out/am-start.txt 2>&1 || true
+cat out/am-start.txt
+
+shot() { adb exec-out screencap -p > "out/$1"; echo "shot $1"; }
+
+adb exec-out screencap -p > out/00-launch.png
+read -r FW FH <<EOF
+$(python3 -c "
+import struct
+d=open('out/00-launch.png','rb').read(33)
+print(struct.unpack('>I',d[16:20])[0], struct.unpack('>I',d[20:24])[0])
+" 2>/dev/null || echo "0 0")
+EOF
+echo "framebuffer: ${FW}x${FH}" | tee out/framebuffer.txt
+W=${FW:-1920}; H=${FH:-1080}
+tap() { adb shell input tap "$(awk -v a=$W -v f=$1 'BEGIN{printf "%d",a*f}')" "$(awk -v a=$H -v f=$2 'BEGIN{printf "%d",a*f}')" || true; }
+
+echo "--- let the scene load (${WAIT}s) ---"
+sleep "$WAIT"
+shot 01-chase.png
+
+echo "--- frame rate, chase view ---"
+f1=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'Total frames rendered' | grep -oE '[0-9]+')
+sleep 10
+f2=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'Total frames rendered' | grep -oE '[0-9]+')
+echo "frames ${f1:-0} -> ${f2:-0}" | tee out/fps-chase.txt
+awk -v a="${f1:-0}" -v b="${f2:-0}" 'BEGIN{ if (b>a) printf "chase fps %.1f\n", (b-a)/10.0; else print "chase fps unknown" }' | tee -a out/fps-chase.txt
+
+echo "--- start the engine ---"
+tap 0.93 0.565
+sleep 3
+shot 02-engine.png
+
+echo "--- switch to the cab (CAMERA button, top right) ---"
+tap 0.93 0.06
+sleep 4
+shot 03-cockpit.png
+
+echo "--- frame rate, cockpit view ---"
+g1=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'Total frames rendered' | grep -oE '[0-9]+')
+sleep 10
+g2=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'Total frames rendered' | grep -oE '[0-9]+')
+awk -v a="${g1:-0}" -v b="${g2:-0}" 'BEGIN{ if (b>a) printf "cockpit fps %.1f\n", (b-a)/10.0; else print "cockpit fps unknown" }' | tee out/fps-cockpit.txt
+
+echo "--- gear up twice and drive ---"
+tap 0.93 0.417
+sleep 1
+tap 0.93 0.417
+sleep 1
+adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.93}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.91}')" \
+                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.93}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.91}')" 4000 || true
+sleep 12
+shot 04-driving-cab.png
+
+echo "--- back to the outside while moving ---"
+tap 0.93 0.06
+sleep 5
+shot 05-driving-outside.png
+
+adb shell screenrecord --time-limit 10 --bit-rate 4000000 /sdcard/drive.mp4 &
+RECPID=$!
+sleep 11
+wait $RECPID || true
+adb pull /sdcard/drive.mp4 out/drive.mp4 2>/dev/null && ls -l out/drive.mp4 || echo "no video"
+
+echo "--- evidence ---"
+adb shell ps -A > out/ps.txt 2>&1 || true
+adb logcat -d -v time > out/logcat-full.txt 2>&1 || true
+grep -aE 'AndroidRuntime|FATAL|SIGSEGV|TRUCKERS:|Unity   ' out/logcat-full.txt > out/logcat-interesting.txt || true
+
+pid=$(adb shell pidof "$pkg" | tr -d '\r' | awk '{print $1}')
+alive=no; [ -n "$pid" ] && alive=yes
+fatal=no
+grep -aqE 'FATAL EXCEPTION|AndroidRuntime: FATAL|SIGSEGV' out/logcat-full.txt && fatal=yes
+{
+  echo "apk: ${APK_URL:-unknown}"
+  echo "package: $pkg"
+  echo "process alive at the end: $alive (pid=${pid:-none})"
+  echo "fatal in logcat: $fatal"
+  echo "truckers log lines:"
+  grep -a 'TRUCKERS:' out/logcat-full.txt | tail -15 | sed 's/^/  /' || true
+} | tee out/verdict.txt
+
+if [ "$alive" != "yes" ]; then echo "APP PROCESS IS NOT ALIVE"; exit 1; fi
+if [ "$fatal" = "yes" ]; then echo "FATAL EXCEPTION"; exit 1; fi
+echo "APP STAYED UP"

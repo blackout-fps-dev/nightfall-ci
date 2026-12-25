@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# NIGHTFALL build plumbing, run inside the unityci android image.
-# It follows Mohammed's steps literally: new Unity project, Active Input Handling = Both,
-# drop Assets/BattlefieldFPS in, run his menu item, add the scene, build an Android APK.
-# Nothing under Assets/BattlefieldFPS is edited here.
+# Truckers build plumbing, run inside the unityci android image.
+# Creates a fresh Unity project, adds glTFast (for the .glb / .gltf models),
+# copies Assets/Truckers in, and runs TruckBuild.BuildApk.
 set -o pipefail
 
 UNITY=/opt/unity/Editor/Unity
@@ -12,7 +11,7 @@ mkdir -p /work
 echo "=== unity image ==="
 $UNITY -version || true
 
-echo "=== licence activation (personal, same route as the RAHMA builds) ==="
+echo "=== licence activation ==="
 LC=$(find /opt/unity -name Unity.Licensing.Client -type f | head -1)
 echo "licensing client: $LC"
 set +e
@@ -22,50 +21,30 @@ rc=$?
 set -e
 echo "activation exit $rc"
 grep -aiE "success|activat|entitlement|error" /tmp/lic.log | head -10 || true
-if [ "$rc" != "0" ] && ! grep -qiE "success|activated" /tmp/lic.log; then
-  echo "ACTIVATION DID NOT CONFIRM - carrying on, Unity will say so if the licence is missing"
-fi
-
-echo "=== release keystore ==="
-mkdir -p /work/keys
-if [ -n "${NIGHTFALL_KEYSTORE_B64:-}" ]; then
-  printf '%s' "$NIGHTFALL_KEYSTORE_B64" | base64 -d > /work/keys/nightfall.jks
-  export NIGHTFALL_KEYSTORE=/work/keys/nightfall.jks
-  export NIGHTFALL_KEYSTORE_PASS
-  echo "keystore written: $(stat -c%s /work/keys/nightfall.jks) bytes"
-else
-  echo "NO KEYSTORE SECRET - the debug key would be used"
-fi
 
 echo "=== step 1: new Unity project ==="
 $UNITY -batchmode -nographics -quit -createProject "$PROJ" -logFile /work/create.log
 echo "createProject exit $?"
 ls -la "$PROJ" || true
 
-echo "=== packages: the Unity 3D template ships uGUI (HUD + touch buttons need it) ==="
-ls "$PROJ/Packages" || true
-cat "$PROJ/Packages/manifest.json" || true
+echo "=== packages: glTFast for the models, ugui for the touch controls ==="
 BUILTIN=/opt/unity/Editor/Data/Resources/PackageManager/BuiltInPackages
-ls "$BUILTIN" | head -30 || true
 if [ -d "$BUILTIN/com.unity.ugui" ]; then
   rm -rf "$PROJ/Packages/com.unity.ugui"
   cp -r "$BUILTIN/com.unity.ugui" "$PROJ/Packages/com.unity.ugui"
-  # the package ships its own NUnit test assemblies; without the test framework they break the compile
   rm -rf "$PROJ/Packages/com.unity.ugui/Tests" "$PROJ/Packages/com.unity.ugui/Tests.meta"
-  python3 - "$PROJ/Packages/manifest.json" <<'PY2'
+fi
+python3 - "$PROJ/Packages/manifest.json" <<'PY2'
 import json, sys
 p = sys.argv[1]
 m = json.load(open(p))
 deps = m.setdefault('dependencies', {})
 deps['com.unity.ugui'] = 'file:com.unity.ugui'
+deps['com.unity.cloud.gltfast'] = '6.0.1'
 m['dependencies'] = dict(sorted(deps.items()))
 json.dump(m, open(p, 'w'), indent=2)
-print('manifest now has ugui:', deps['com.unity.ugui'])
+print('manifest:', json.dumps(deps, indent=1))
 PY2
-else
-  echo "com.unity.ugui NOT FOUND in the image built-in packages"
-fi
-grep -n 'ugui\|modules.ui' "$PROJ/Packages/manifest.json" || true
 
 echo "=== step 2: Active Input Handling = Both ==="
 python3 - "$PROJ/ProjectSettings/ProjectSettings.asset" <<'PY'
@@ -80,49 +59,41 @@ open(p, 'w', encoding='utf-8').write(s)
 PY
 grep -n 'activeInputHandler' "$PROJ/ProjectSettings/ProjectSettings.asset" || echo "activeInputHandler line not found"
 
-echo "=== step 3: copy Assets/BattlefieldFPS (unmodified) ==="
+echo "=== step 3: copy the truck project assets ==="
 mkdir -p "$PROJ/Assets"
-cp -r /ci/src/Assets/BattlefieldFPS "$PROJ/Assets/"
-cp -r /ci/src/Assets/CI "$PROJ/Assets/"
-if [ -d /ci/src/Assets/NightfallAddons ]; then cp -r /ci/src/Assets/NightfallAddons "$PROJ/Assets/"; fi
-find "$PROJ/Assets" -name '*.cs' | wc -l
+cp -r /ci/src/Assets/Truckers "$PROJ/Assets/"
+find "$PROJ/Assets" -type f | head -40
+du -sh "$PROJ/Assets"
 ( cd /ci/src && git log -1 --format='source commit %H %ad' ) || true
 
-echo "=== steps 4-5: run the menu item, add the scene, build the APK ==="
+echo "=== step 4: build the apk ==="
 set +e
 $UNITY -batchmode -nographics -projectPath "$PROJ" \
-  -executeMethod NightfallBuild.BuildApk -buildTarget Android -quit \
+  -executeMethod TruckBuild.BuildApk -buildTarget Android -quit \
   -logFile /work/build.log
 echo "UNITY EXIT $?"
 set -e
 
-echo "=== compile / build errors, as they are ==="
-grep -aE "error CS|warning CS|Scripts have compiler errors|Compilation failed|Exception|NIGHTFALL:" /work/build.log | head -80 || true
+echo "=== compile errors, as they are ==="
+grep -aE "error CS|Scripts have compiler errors|Compilation failed|Exception|TRUCKERS:" /work/build.log | head -100 || true
 
-echo "=== result ==="
-grep -a "NIGHTFALL:" /work/build.log | tail -20 || true
-ls -la "$PROJ/Builds" 2>/dev/null || true
-if [ -f "$PROJ/Builds/Nightfall.apk" ]; then
-  cp "$PROJ/Builds/Nightfall.apk" /ci/Builds/Nightfall.apk 2>/dev/null || { mkdir -p /ci/Builds && cp "$PROJ/Builds/Nightfall.apk" /ci/Builds/Nightfall.apk; }
-  echo "APK COPIED $(stat -c%s /ci/Builds/Nightfall.apk) bytes"
+echo "=== package resolution problems ==="
+grep -aiE "gltfast|package .*not found|cannot be found|Unable to resolve" /work/build.log | head -30 || true
+
+mkdir -p /ci/Builds
+if [ -f "$PROJ/Builds/Truckers.apk" ]; then
+  cp "$PROJ/Builds/Truckers.apk" /ci/Builds/Truckers.apk
+  echo "APK COPIED $(stat -c%s /ci/Builds/Truckers.apk) bytes"
 else
   echo "NO APK WAS PRODUCED"
 fi
-echo "=== signature, as apksigner sees it ==="
+cp /work/build.log /ci/Builds/unity-build.log 2>/dev/null || true
+
 APKSIGNER=$(ls /opt/android-sdk/build-tools/*/apksigner 2>/dev/null | head -1 || true)
-AAPT=$(ls /opt/android-sdk/build-tools/*/aapt2 2>/dev/null | head -1 || true)
-if [ -n "$APKSIGNER" ] && [ -f /ci/Builds/Nightfall.apk ]; then
-  "$APKSIGNER" verify --verbose --print-certs /ci/Builds/Nightfall.apk 2>&1 | head -25
-else
-  echo "apksigner not found at $APKSIGNER"
-fi
-if [ -n "$AAPT" ] && [ -f /ci/Builds/Nightfall.apk ]; then
-  "$AAPT" dump badging /ci/Builds/Nightfall.apk 2>/dev/null | head -3
+if [ -n "$APKSIGNER" ] && [ -f /ci/Builds/Truckers.apk ]; then
+  "$APKSIGNER" verify --verbose --print-certs /ci/Builds/Truckers.apk 2>&1 | head -20 || true
 fi
 
-mkdir -p /ci/Builds
-cp /work/build.log /ci/Builds/unity-build.log 2>/dev/null || true
-cp /work/create.log /ci/Builds/unity-create.log 2>/dev/null || true
 if grep -qaE "error CS|Scripts have compiler errors" /work/build.log; then echo "COMPILE FAILED"; exit 1; fi
-if [ ! -f /ci/Builds/Nightfall.apk ]; then echo "NO APK - see the log"; exit 1; fi
+if [ ! -f /ci/Builds/Truckers.apk ]; then echo "NO APK - see the log"; exit 1; fi
 echo "BUILD OK"

@@ -88,6 +88,16 @@ if [ -d /ci/src/Assets/NightfallAddons ]; then cp -r /ci/src/Assets/NightfallAdd
 find "$PROJ/Assets" -name '*.cs' | wc -l
 ( cd /ci/src && git log -1 --format='source commit %H %ad' ) || true
 
+echo "=== asset store package, if one was supplied ==="
+if [ -n "${ASSET_PACKAGE:-}" ] && [ -f "$ASSET_PACKAGE" ]; then
+  echo "importing $ASSET_PACKAGE ($(stat -c%s "$ASSET_PACKAGE") bytes)"
+  $UNITY -batchmode -nographics -projectPath "$PROJ" -importPackage "$ASSET_PACKAGE" -quit -logFile /work/import.log
+  echo "import exit $?"
+  grep -aE "error|Error|imported|Import" /work/import.log | tail -20 || true
+else
+  echo "no asset package supplied"
+fi
+
 echo "=== steps 4-5: run the menu item, add the scene, build the APK ==="
 set +e
 $UNITY -batchmode -nographics -projectPath "$PROJ" \

@@ -1,1 +1,1 @@
-build trigger 3 - joint limit fix
+build trigger 4 - trailer scale

@@ -66,6 +66,27 @@ find "$PROJ/Assets" -type f | head -40
 du -sh "$PROJ/Assets"
 ( cd /ci/src && git log -1 --format='source commit %H %ad' ) || true
 
+echo "=== compile-only mode: stop here, the scripts have compiled ==="
+MODE="${1:-full}"
+if [ "$MODE" = "compile-only" ]; then
+  set +e
+  $UNITY -batchmode -nographics -projectPath "$PROJ" \
+    -executeMethod TruckBuild.CompileCheck -buildTarget Android -quit \
+    -logFile /work/compile.log
+  code=$?
+  set -e
+  echo "COMPILE EXIT $code"
+  grep -aE "error CS|Scripts have compiler errors|Compilation failed|TRUCKERS:" /work/compile.log | head -60 || true
+  mkdir -p /ci/Builds
+  cp /work/compile.log /ci/Builds/compile.log 2>/dev/null || true
+  if [ $code -ne 0 ] || grep -qaE "error CS|Scripts have compiler errors" /work/compile.log; then
+    echo "COMPILE FAILED"
+    exit 1
+  fi
+  echo "COMPILE OK"
+  exit 0
+fi
+
 echo "=== step 4: build the apk ==="
 set +e
 $UNITY -batchmode -nographics -projectPath "$PROJ" \

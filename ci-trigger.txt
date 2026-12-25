@@ -20,3 +20,4 @@ build 44: dash light past the wheel
 build 45: cluster as real geometry
 build 46: two-sided cluster geometry
 build 47: cluster raised and unlit dials
+build 48: readable dials

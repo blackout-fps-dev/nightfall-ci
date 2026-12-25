@@ -71,13 +71,23 @@ g2=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'To
 awk -v a="${g1:-0}" -v b="${g2:-0}" 'BEGIN{ if (b>a) printf "cockpit fps %.1f\n", (b-a)/10.0; else print "cockpit fps unknown" }' | tee out/fps-cockpit.txt
 
 echo "--- gear up twice and drive ---"
+# the GAS button is 130x130 at anchor (1,0) with a 28,26 offset on a 1280x720 canvas,
+# so its centre is at 0.927 of the width and 0.873 of the height from the top
 tap 0.93 0.417
 sleep 1
 tap 0.93 0.417
 sleep 1
-adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.93}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.91}')" \
-                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.93}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.91}')" 4000 || true
-sleep 12
+GX=$(awk -v a=$W 'BEGIN{printf "%d",a*0.927}')
+GY=$(awk -v a=$H 'BEGIN{printf "%d",a*0.873}')
+echo "holding GAS at $GX,$GY for 20s"
+adb shell input swipe "$GX" "$GY" "$GX" "$GY" 20000 &
+HOLDPID=$!
+for i in 1 2 3 4 5 6 7 8 9; do
+  sleep 2
+  adb logcat -d -v time 2>/dev/null | grep -a "TRUCKERS: drive\|TRUCKERS: fps" | tail -2 | tee -a out/drive-samples.txt
+done
+wait $HOLDPID || true
+sleep 2
 shot 04-driving-cab.png
 
 echo "--- back to the outside while moving ---"

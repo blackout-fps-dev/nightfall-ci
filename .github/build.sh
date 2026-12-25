@@ -85,6 +85,7 @@ mkdir -p "$PROJ/Assets"
 cp -r /ci/src/Assets/BattlefieldFPS "$PROJ/Assets/"
 cp -r /ci/src/Assets/CI "$PROJ/Assets/"
 if [ -d /ci/src/Assets/NightfallAddons ]; then cp -r /ci/src/Assets/NightfallAddons "$PROJ/Assets/"; fi
+if [ -d /ci/ci-addons ]; then mkdir -p "$PROJ/Assets/CIAddons" && cp /ci/ci-addons/*.cs "$PROJ/Assets/CIAddons/"; fi
 find "$PROJ/Assets" -name '*.cs' | wc -l
 ( cd /ci/src && git log -1 --format='source commit %H %ad' ) || true
 
@@ -94,6 +95,11 @@ if [ -n "${ASSET_PACKAGE:-}" ] && [ -f "$ASSET_PACKAGE" ]; then
   $UNITY -batchmode -nographics -projectPath "$PROJ" -importPackage "$ASSET_PACKAGE" -quit -logFile /work/import.log
   echo "import exit $?"
   grep -aE "error|Error|imported|Import" /work/import.log | tail -20 || true
+  echo "=== mobile budget pass on the imported textures and meshes ==="
+  $UNITY -batchmode -nographics -projectPath "$PROJ" -executeMethod MapAssets.CompressImported -quit -logFile /work/mapassets.log
+  grep -a "MAPASSETS" /work/mapassets.log | tail -5 || true
+  $UNITY -batchmode -nographics -projectPath "$PROJ" -executeMethod MapAssets.Inventory -quit -logFile /work/mapinv.log
+  grep -a "NIGHTFALL-INVENTORY" /work/mapinv.log | tail -3 || true
 else
   echo "no asset package supplied"
 fi
@@ -101,7 +107,7 @@ fi
 echo "=== inventory of what the package brought in ==="
 if [ -n "${ASSET_PACKAGE:-}" ] && [ -f "$ASSET_PACKAGE" ]; then
   $UNITY -batchmode -nographics -projectPath "$PROJ" \
-    -executeMethod NightfallAssetInventory.Report -quit -logFile /work/inventory.log
+    -executeMethod MapAssets.Inventory -quit -logFile /work/inventory.log
   echo "inventory exit $?"
   grep -a "NIGHTFALL-INVENTORY" /work/inventory.log | head -120 || true
 fi

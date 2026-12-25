@@ -5,3 +5,4 @@ build 28: both bodies on the road surface, drive the pair
 build 29: rolling resistance on the bodies
 build 30: cluster in world space, rpm off road speed
 build 31: cluster binnacle, hood and placement
+build 32: binnacle from the windscreen bounds

@@ -1,1 +1,2 @@
 emulator run 7 for truckers-24 - does it drive
+device run: build truckers-29 velocity drive

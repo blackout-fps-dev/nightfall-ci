@@ -59,6 +59,25 @@ public static class MapBuild
         PlayerSettings.Android.bundleVersionCode = 1;
         PlayerSettings.bundleVersion = "0.1.0";
 
+        // Sign with the release keystore, read from disk, so a build installs over the app Mohamed already has.
+        string ksPath = System.Environment.GetEnvironmentVariable("NIGHTFALL_KEYSTORE");
+        if (!string.IsNullOrEmpty(ksPath) && System.IO.File.Exists(ksPath))
+        {
+            string ksPass = System.IO.File.ReadAllText("/work/keys/pass.txt").Trim();
+            string alias = System.IO.File.Exists("/work/keys/alias.txt")
+                ? System.IO.File.ReadAllText("/work/keys/alias.txt").Trim() : "";
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = ksPath;
+            PlayerSettings.Android.keystorePass = ksPass;
+            PlayerSettings.Android.keyaliasName = alias;
+            PlayerSettings.Android.keyaliasPass = ksPass;
+            Debug.Log("MAPBUILD: release keystore wired, alias=" + alias);
+        }
+        else
+        {
+            Debug.Log("MAPBUILD: no release keystore on disk - this build would be debug signed");
+        }
+
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         if (!EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
         {

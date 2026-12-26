@@ -167,16 +167,16 @@ public static class MapBuild
                 AddBox(root.transform, "Column_" + i + "_" + j, p, new Vector3(1.4f, 10f, 1.4f), wallMat);
             }
 
-        SpawnProp(root.transform, "barrel_03", c, 1.05f, 26, 3f, 54f);
-        SpawnProp(root.transform, "cardboard_box_01", c, 0.75f, 30, 2.5f, 54f);
+        SpawnProp(root.transform, "barrel_03", c, 1.05f, 20, 3f, 54f);
+        SpawnProp(root.transform, "cardboard_box_01", c, 0.75f, 22, 2.5f, 54f);
         SpawnProp(root.transform, "metal_tool_chest", c, 1.0f, 9, 3f, 48f);
         SpawnProp(root.transform, "drill_press_01", c, 1.8f, 6, 6f, 45f);
         SpawnProp(root.transform, "concrete_road_barrier", c, 0.9f, 14, 4f, 52f);
         SpawnProp(root.transform, "industrial_storage_cart", c, 1.2f, 8, 3f, 48f);
         SpawnProp(root.transform, "modular_industrial_pipes_01", c, 3.2f, 12, 6f, 52f);
         SpawnProp(root.transform, "modular_airduct_circular_01", c, 1.4f, 10, 8f, 48f);
-        SpawnProp(root.transform, "modular_factory_facade", c, 6.0f, 14, 18f, 56f);
-        SpawnHanging(root.transform, "caged_hanging_light", c, 6.5f, 14, 6f, 44f);
+        SpawnProp(root.transform, "modular_factory_facade", c, 6.0f, 12, 18f, 56f);
+        SpawnHanging(root.transform, "caged_hanging_light", c, 6.5f, 12, 6f, 44f);
 
         for (int i = 0; i < 9; i++)
         {
@@ -188,7 +188,7 @@ public static class MapBuild
             l.range = 34f;
             l.intensity = 5.2f;
             l.color = new Color(1f, 0.88f, 0.72f);
-            l.shadows = (i == 4) ? LightShadows.Hard : LightShadows.None;
+            l.shadows = LightShadows.None;
         }
         for (int i = 0; i < 4; i++)
         {
@@ -202,7 +202,7 @@ public static class MapBuild
             sp.spotAngle = 70f;
             sp.intensity = 6.5f;
             sp.color = new Color(0.95f, 0.93f, 0.85f);
-            sp.shadows = (i == 0) ? LightShadows.Hard : LightShadows.None;
+            sp.shadows = LightShadows.None;
         }
 
         // night: his sun becomes a dim moon, the sky goes dark, fog closes the far end of the hall
@@ -212,7 +212,7 @@ public static class MapBuild
             if (dl.type != LightType.Directional) continue;
             dl.intensity = 0.10f;
             dl.color = new Color(0.52f, 0.62f, 0.88f);
-            dl.shadows = LightShadows.Soft;
+            dl.shadows = LightShadows.None;
             Debug.Log("MAPBUILD: dimmed the directional light " + dl.name);
         }
         RenderSettings.fog = true;

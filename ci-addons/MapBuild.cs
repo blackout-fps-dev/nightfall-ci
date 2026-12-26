@@ -50,7 +50,8 @@ public static class MapBuild
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
-        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.Mono2x);
+        // Mono on Android only allows ARMv7; ARM64 + x86_64 need IL2CPP (this is how the phone build works too).
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
         Debug.Log("MAPBUILD: architectures=" + PlayerSettings.Android.targetArchitectures +
                   " backend=" + PlayerSettings.GetScriptingBackend(BuildTargetGroup.Android));

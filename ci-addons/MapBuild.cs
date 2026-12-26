@@ -201,6 +201,37 @@ public static class MapBuild
         AddBox(root.transform, "GirderB", new Vector3(c.x, c.y + 9.4f, c.z + 22f), new Vector3(0.45f, 0.55f, 120f), beamMat);
         Debug.Log("MAPBUILD: roof and beams added at y=" + (c.y + 9.7f).ToString("F2"));
 
+        // The game scene ships its own water plane; under the factory floor it draws as a blue sheet
+        // over the spawn area. Turn any water surface off and report what is sitting near the spawn.
+        var sceneRenderers = Object.FindObjectsOfType<Renderer>();
+        int hiddenWater = 0;
+        for (int i = 0; i < sceneRenderers.Length; i++)
+        {
+            Renderer r = sceneRenderers[i];
+            if (r == null) continue;
+            string matName = r.sharedMaterial != null ? r.sharedMaterial.name : "";
+            string tag = ((r.name ?? "") + " " + matName).ToLowerInvariant();
+            if (tag.Contains("water") || tag.Contains("sea") || tag.Contains("ocean") || tag.Contains("river"))
+            {
+                r.gameObject.SetActive(false);
+                hiddenWater++;
+                Debug.Log("MAPBUILD: hid water surface " + r.name + " mat=" + matName);
+            }
+        }
+        Debug.Log("MAPBUILD: water surfaces hidden=" + hiddenWater);
+
+        for (int i = 0; i < sceneRenderers.Length; i++)
+        {
+            Renderer r = sceneRenderers[i];
+            if (r == null || !r.gameObject.activeInHierarchy) continue;
+            Vector3 d = r.bounds.center - c;
+            d.y = 0f;
+            if (d.magnitude > 9f) continue;
+            string matName = r.sharedMaterial != null ? r.sharedMaterial.name : "NULL";
+            Debug.Log("MAPBUILD-NEARSPAWN " + r.name + " mat=" + matName + " dist=" + d.magnitude.ToString("F1") +
+                      " size=" + r.bounds.size.ToString("F1") + " pos=" + r.bounds.center.ToString("F1"));
+        }
+
         SpawnProp(root.transform, "barrel_03", c, 1.05f, 20, 3f, 54f);
         SpawnProp(root.transform, "cardboard_box_01", c, 0.75f, 22, 2.5f, 54f);
         SpawnProp(root.transform, "metal_tool_chest", c, 1.0f, 9, 3f, 48f);

@@ -289,6 +289,27 @@ public static class MapBuild
             }
         }
         Debug.Log("MAPBUILD: spotlights hidden=" + hiddenLights);
+        // A lens flare is drawn by the camera, not by a renderer, so it is invisible to every
+        // renderer dump above. That is the best remaining candidate for the white disc.
+        int flares = 0;
+        var allLights = UnityEngine.Object.FindObjectsOfType<Light>(true);
+        for (int i = 0; i < allLights.Length; i++)
+        {
+            Light lt = allLights[i];
+            if (lt == null) continue;
+            var fl = lt.GetComponent("LensFlare");
+            bool hasFlare = fl != null;
+            Debug.Log("MAPBUILD-LIGHT-ALL " + lt.name + " type=" + lt.type + " pos=" + lt.transform.position.ToString("F1") +
+                      " flare=" + hasFlare + " enabled=" + lt.enabled);
+            if (hasFlare)
+            {
+                UnityEngine.Object.DestroyImmediate(fl);
+                flares++;
+                Debug.Log("MAPBUILD: removed lens flare from " + lt.name);
+            }
+        }
+        Debug.Log("MAPBUILD: lens flares removed=" + flares);
+
 
 
         // name every large object near the spawn, so a stray panel is identified even if its colour is not blue

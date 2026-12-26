@@ -1,1 +1,1 @@
-2026-12-26T08:56:22Z
+trigger build 76: pull the fuel and temperature pod out of the cluster so the cab is clean 08:59Z

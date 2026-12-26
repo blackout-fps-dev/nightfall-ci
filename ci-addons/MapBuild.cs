@@ -141,7 +141,7 @@ public static class MapBuild
 
         var root = new GameObject("FactoryMap");
 
-        Material floorMat = MakeMaterial("FactoryConcreteFloor", Src + "/_textures/concrete_floor_02.jpg", new Vector2(26f, 26f), 0.10f, 0.02f);
+        Material floorMat = MakeMaterial("FactoryConcreteFloor", Src + "/_textures/concrete_floor_worn_001.jpg", new Vector2(34f, 34f), 0.10f, 0.02f);
         Material wallMat = MakeMaterial("FactoryConcreteWall", Src + "/_textures/concrete_panels.jpg", new Vector2(14f, 3f), 0.08f, 0.04f);
 
         GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -167,6 +167,21 @@ public static class MapBuild
                 AddBox(root.transform, "Column_" + i + "_" + j, p, new Vector3(1.4f, 10f, 1.4f), wallMat);
             }
 
+        Material roofMat = MakePlainMaterial("FactoryRoofMetal", new Color(0.16f, 0.17f, 0.18f), 0.25f, 0.55f);
+        Material beamMat = MakePlainMaterial("FactoryBeamSteel", new Color(0.22f, 0.23f, 0.24f), 0.35f, 0.6f);
+        GameObject roof = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        roof.name = "FactoryRoof";
+        roof.transform.SetParent(root.transform, true);
+        roof.transform.position = new Vector3(c.x, c.y + 9.7f, c.z);
+        roof.transform.rotation = Quaternion.Euler(180f, 0f, 0f);
+        roof.transform.localScale = new Vector3(12f, 1f, 12f);
+        roof.GetComponent<Renderer>().sharedMaterial = roofMat;
+        for (int i = -5; i <= 5; i++)
+            AddBox(root.transform, "Beam_" + i, new Vector3(c.x, c.y + 9.2f, c.z + i * 11f), new Vector3(120f, 0.45f, 0.35f), beamMat);
+        AddBox(root.transform, "GirderA", new Vector3(c.x, c.y + 9.4f, c.z - 22f), new Vector3(0.45f, 0.55f, 120f), beamMat);
+        AddBox(root.transform, "GirderB", new Vector3(c.x, c.y + 9.4f, c.z + 22f), new Vector3(0.45f, 0.55f, 120f), beamMat);
+        Debug.Log("MAPBUILD: roof and beams added at y=" + (c.y + 9.7f).ToString("F2"));
+
         SpawnProp(root.transform, "barrel_03", c, 1.05f, 20, 3f, 54f);
         SpawnProp(root.transform, "cardboard_box_01", c, 0.75f, 22, 2.5f, 54f);
         SpawnProp(root.transform, "metal_tool_chest", c, 1.0f, 9, 3f, 48f);
@@ -175,7 +190,11 @@ public static class MapBuild
         SpawnProp(root.transform, "industrial_storage_cart", c, 1.2f, 8, 3f, 48f);
         SpawnProp(root.transform, "modular_industrial_pipes_01", c, 3.2f, 12, 6f, 52f);
         SpawnProp(root.transform, "modular_airduct_circular_01", c, 1.4f, 10, 8f, 48f);
-        SpawnProp(root.transform, "modular_factory_facade", c, 6.0f, 12, 18f, 56f);
+        for (int i = -5; i <= 5; i++)
+        {
+            PlaceFacade(root.transform, "modular_factory_facade", new Vector3(c.x + i * 11f, c.y, c.z + 58.4f), 180f, 8.5f);
+            PlaceFacade(root.transform, "modular_factory_facade", new Vector3(c.x + i * 11f, c.y, c.z - 58.4f), 0f, 8.5f);
+        }
         SpawnHanging(root.transform, "caged_hanging_light", c, 6.5f, 12, 6f, 44f);
 
         for (int i = 0; i < 9; i++)
@@ -185,8 +204,8 @@ public static class MapBuild
             lgo.transform.position = new Vector3(c.x + ((i % 3) - 1) * 30f, c.y + 7.2f, c.z + ((i / 3) - 1) * 30f);
             var l = lgo.AddComponent<Light>();
             l.type = LightType.Point;
-            l.range = 34f;
-            l.intensity = 5.2f;
+            l.range = 44f;
+            l.intensity = 7.5f;
             l.color = new Color(1f, 0.88f, 0.72f);
             l.shadows = LightShadows.None;
         }
@@ -200,7 +219,7 @@ public static class MapBuild
             sp.type = LightType.Spot;
             sp.range = 30f;
             sp.spotAngle = 70f;
-            sp.intensity = 6.5f;
+            sp.intensity = 9f;
             sp.color = new Color(0.95f, 0.93f, 0.85f);
             sp.shadows = LightShadows.None;
         }
@@ -217,10 +236,10 @@ public static class MapBuild
         }
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.022f;
+        RenderSettings.fogDensity = 0.011f;
         RenderSettings.fogColor = new Color(0.03f, 0.035f, 0.042f);
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.055f, 0.06f, 0.075f);
+        RenderSettings.ambientLight = new Color(0.105f, 0.11f, 0.13f);
         RenderSettings.skybox = null;
         foreach (var cam in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
         {
@@ -298,6 +317,36 @@ public static class MapBuild
             double r = minR + rnd.NextDouble() * (maxR - minR);
             go.transform.position = new Vector3(c.x + (float)Math.Cos(a) * (float)r, c.y + atHeight, c.z + (float)Math.Sin(a) * (float)r);
         }
+    }
+
+    static void PlaceFacade(Transform root, string id, Vector3 at, float yaw, float height)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Src + "/" + id + "/" + id + "_1k.fbx");
+        if (prefab == null) { Debug.LogWarning("MAPBUILD: missing " + id); return; }
+        GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+        go.transform.SetParent(root, true);
+        go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        go.transform.position = new Vector3(at.x, at.y + 40f, at.z);
+        float h0 = GetBounds(go).size.y;
+        if (h0 > 0.0001f) go.transform.localScale *= height / h0;
+        Bounds b = GetBounds(go);
+        go.transform.position -= new Vector3(0f, b.min.y - at.y, 0f);
+    }
+
+    static Material MakePlainMaterial(string name, Color color, float smoothness, float metallic)
+    {
+        if (!Directory.Exists(MatDir)) Directory.CreateDirectory(MatDir);
+        string path = MatDir + "/" + name + ".mat";
+        if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
+        Shader sh = Shader.Find("Standard");
+        if (sh == null) sh = Shader.Find("Universal Render Pipeline/Lit");
+        var m = new Material(sh);
+        m.name = name;
+        if (m.HasProperty("_Color")) m.SetColor("_Color", color);
+        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+        AssetDatabase.CreateAsset(m, path);
+        return AssetDatabase.LoadAssetAtPath<Material>(path);
     }
 
     static Bounds GetBounds(GameObject go)

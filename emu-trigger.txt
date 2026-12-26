@@ -6,3 +6,4 @@ device run for truckers-32: rolling resistance
 device run for truckers-41: does the world-space cluster appear
 device run for truckers-58: shaped cluster, numbers, bezel, glass; measure triangles and draw calls
 device run for truckers-60: glass controls and the new HUD layout
+device run for truckers-61: baked button colours

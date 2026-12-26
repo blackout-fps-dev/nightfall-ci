@@ -1,1 +1,1 @@
-trigger build 89: seat offset for the bulkier rig 18:35Z
+trigger build 90: back to the slim driver rig 19:03Z

@@ -1,7 +1,5 @@
-trigger build 57: round glass controls, dev readouts gone 23:54Z
-
-trigger build 58: button colours baked into the discs 00:38Z
-
 trigger build 59: the automatic box pulls away out of neutral (build 58 sat at 0 km/h) 03:25Z
 
 trigger build 60: dash plastic, fuel and temperature dials, warning lamps, trip display 04:00Z
+
+trigger build 61: mirrors, the in-cab gear lever with its H gate, cluster raised clear of the wheel 04:26Z

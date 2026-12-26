@@ -256,7 +256,7 @@ public static class MapBuild
             string fn = (r.name ?? "").ToLowerInvariant();
             bool keep = fn.Contains("glass") || fn.Contains("reticle") || fn.Contains("reddot") ||
                         fn.Contains("flag") || fn.Contains("ring") || fn.Contains("container") ||
-                        fn.Contains("muzzle") || fn.Contains("sight");
+                        fn.Contains("muzzle") || fn.Contains("sight") || fn.Contains("watch");
             Debug.Log("MAPBUILD-FX " + r.name + " mat=" + (fm != null ? fm.name : "NULL") + " shader=" + fsh +
                       " size=" + r.bounds.size.ToString("F1") + " dist=" + fd.magnitude.ToString("F1") +
                       " keep=" + keep);
@@ -266,6 +266,30 @@ public static class MapBuild
             Debug.Log("MAPBUILD: hid effect " + r.name + " mat=" + (fm != null ? fm.name : "NULL") + " shader=" + fsh);
         }
         Debug.Log("MAPBUILD: effects hidden=" + hiddenFx);
+        // The soft white disc on the floor has no renderer at all, which points at a projected
+        // light rather than a mesh. Name every light near the spawn and turn the spotlights off.
+        var lights = UnityEngine.Object.FindObjectsOfType<Light>();
+        int hiddenLights = 0;
+        for (int i = 0; i < lights.Length; i++)
+        {
+            Light lt = lights[i];
+            if (lt == null) continue;
+            Vector3 ld = lt.transform.position - c;
+            ld.y = 0f;
+            if (ld.magnitude > 40f) continue;
+            bool hasCookie = lt.cookie != null;
+            Debug.Log("MAPBUILD-LIGHT " + lt.name + " type=" + lt.type + " range=" + lt.range.ToString("F1") +
+                      " spot=" + lt.spotAngle.ToString("F1") + " intensity=" + lt.intensity.ToString("F2") +
+                      " cookie=" + hasCookie + " dist=" + ld.magnitude.ToString("F1"));
+            if (lt.type == LightType.Spot)
+            {
+                lt.enabled = false;
+                hiddenLights++;
+                Debug.Log("MAPBUILD: hid spotlight " + lt.name);
+            }
+        }
+        Debug.Log("MAPBUILD: spotlights hidden=" + hiddenLights);
+
 
         // name every large object near the spawn, so a stray panel is identified even if its colour is not blue
         for (int i = 0; i < sceneRenderers.Length; i++)

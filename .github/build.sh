@@ -86,6 +86,7 @@ cp -r /ci/src/Assets/BattlefieldFPS "$PROJ/Assets/"
 cp -r /ci/src/Assets/CI "$PROJ/Assets/"
 if [ -d /ci/src/Assets/NightfallAddons ]; then cp -r /ci/src/Assets/NightfallAddons "$PROJ/Assets/"; fi
 if [ -d /ci/ci-addons ]; then mkdir -p "$PROJ/Assets/CIAddons" && cp /ci/ci-addons/*.cs "$PROJ/Assets/CIAddons/"; fi
+if [ -d /ci/mapassets ]; then mkdir -p "$PROJ/Assets/MapSource"; cp -r /ci/mapassets/* "$PROJ/Assets/MapSource/"; echo "map assets copied: $(du -sh "$PROJ/Assets/MapSource" | cut -f1)"; fi
 find "$PROJ/Assets" -name '*.cs' | wc -l
 ( cd /ci/src && git log -1 --format='source commit %H %ad' ) || true
 
@@ -113,9 +114,11 @@ if [ -n "${ASSET_PACKAGE:-}" ] && [ -f "$ASSET_PACKAGE" ]; then
 fi
 
 echo "=== steps 4-5: run the menu item, add the scene, build the APK ==="
+if [ "${MAP:-}" = "factory" ]; then METHOD=MapBuild.BuildApkWithMap; else METHOD=NightfallBuild.BuildApk; fi
+echo "=== build method: $METHOD ==="
 set +e
 $UNITY -batchmode -nographics -projectPath "$PROJ" \
-  -executeMethod NightfallBuild.BuildApk -buildTarget Android -quit \
+  -executeMethod "$METHOD" -buildTarget Android -quit \
   -logFile /work/build.log
 echo "UNITY EXIT $?"
 set -e

@@ -15,7 +15,7 @@ for id in $MODELS; do
   if [ -z "$fbx" ]; then echo "MISSING fbx: $id"; continue; fi
   curl -fsSL -o "$d/$(basename "$fbx")" "$fbx"
   printf '%s' "$json" \
-    | jq -r '.fbx["1k"].fbx.include.textures // {} | to_entries[] | select(.key|test("diff|nor_gl|emissive")) | .value.url' \
+    | jq -r '.fbx["1k"].fbx.include // {} | to_entries[] | select(.key|test("diff|nor_gl|emissive")) | .value.url' \
     | while read -r u; do [ -n "$u" ] && curl -fsSL -o "$d/$(basename "$u")" "$u"; done
   echo "$id: $(du -sh "$d" | cut -f1)"
 done

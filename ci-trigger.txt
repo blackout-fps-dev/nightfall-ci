@@ -1,5 +1,5 @@
-trigger build 63: door mirrors inside the lens, bigger gauges and LCD, a console still for the lever 05:24Z
-
 trigger build 64: mirror RenderTextures rebuilt after the scene loads, no stray colliders 05:50Z
 
 trigger build 65: the LCD draws real seven-segment digits, mirror heads out at the frame edge on arms 05:56Z
+
+trigger build 66: mirror cameras start disabled (an enabled camera with no target hung the stills pass) 06:35Z

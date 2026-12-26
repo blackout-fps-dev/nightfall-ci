@@ -203,7 +203,7 @@ public static class MapBuild
 
         // The game scene ships its own water plane; under the factory floor it draws as a blue sheet
         // over the spawn area. Turn any water surface off and report what is sitting near the spawn.
-        var sceneRenderers = Object.FindObjectsOfType<Renderer>();
+        var sceneRenderers = UnityEngine.Object.FindObjectsOfType<Renderer>();
         int hiddenWater = 0;
         for (int i = 0; i < sceneRenderers.Length; i++)
         {

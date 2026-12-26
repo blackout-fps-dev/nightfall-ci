@@ -4,6 +4,11 @@
 # copies Assets/Truckers in, and runs TruckBuild.BuildApk.
 set -o pipefail
 
+# Second layer behind the workflow's own masking: if anything below echoes the environment
+# (Unity prints the whole block when Gradle fails), the runner redacts these values.
+[ -n "${UNITY_PASSWORD:-}" ] && echo "::add-mask::$UNITY_PASSWORD"
+[ -n "${UNITY_EMAIL:-}" ] && echo "::add-mask::$UNITY_EMAIL"
+
 UNITY=/opt/unity/Editor/Unity
 PROJ=/work/Game
 mkdir -p /work
@@ -21,6 +26,12 @@ rc=$?
 set -e
 echo "activation exit $rc"
 grep -aiE "success|activat|entitlement|error" /tmp/lic.log | head -10 || true
+
+# A failed Gradle build makes Unity dump the entire environment into its log, so the licence
+# credentials must be out of this shell before Unity is ever started. The licence is already
+# activated at this point; nothing later needs them.
+unset UNITY_EMAIL UNITY_PASSWORD UNITY_SERIAL UNITY_LICENSE
+echo "licence credentials removed from the environment: ${UNITY_PASSWORD:+still set}${UNITY_PASSWORD:-clear}"
 
 echo "=== step 1: new Unity project ==="
 $UNITY -batchmode -nographics -quit -createProject "$PROJ" -logFile /work/create.log

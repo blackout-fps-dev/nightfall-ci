@@ -85,13 +85,14 @@ g2=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'To
 awk -v a="${g1:-0}" -v b="${g2:-0}" 'BEGIN{ if (b>a) printf "cockpit fps %.1f\n", (b-a)/10.0; else print "cockpit fps unknown" }' | tee out/fps-cockpit.txt
 
 echo "--- shift into first on the gear pad, then drive ---"
-# the gear pad is the H gate at the bottom centre (176 units at anchor (0.5,0), 120 up), so on a
-# 2340x1080 framebuffer its centre is at 0.500 of the width and 0.816 of the height from the top,
-# and the 1 gate sits at 0.492 / 0.767. A tap on a gate shifts; the drag is only for feel, and at
-# the emulator's frame rate a swipe can be collapsed into one touch with no drag events at all.
-tap 0.492 0.767
+# the gear pad moved to the left side: anchor (0,0), pivot centre, anchoredPosition (190,320),
+# 208x208, gates at +-0.55 of the half-size (68 units). On a 2340x1080 framebuffer the canvas is
+# 1413x652 units, so the 1 gate (local -13.6, +37.4) sits at 176.4/1413 = 0.1248 across and
+# 357.4/652 = 0.5482 up from the bottom, i.e. 0.4518 down from the top. A tap on a gate shifts;
+# the drag is only for feel, and at the emulator's frame rate a swipe collapses into one touch.
+tap 0.1248 0.4518
 sleep 3
-tap 0.492 0.767
+tap 0.1248 0.4518
 
 GX=$(awk -v a=$W 'BEGIN{printf "%d",a*0.927}')
 GY=$(awk -v a=$H 'BEGIN{printf "%d",a*0.873}')
@@ -138,5 +139,3 @@ grep -aqE 'FATAL EXCEPTION|AndroidRuntime: FATAL|SIGSEGV' out/logcat-full.txt &&
 if [ "$alive" != "yes" ]; then echo "APP PROCESS IS NOT ALIVE"; exit 1; fi
 if [ "$fatal" = "yes" ]; then echo "FATAL EXCEPTION"; exit 1; fi
 echo "APP STAYED UP"
-
-# device pass retry 2026-12-26T07:28:00Z

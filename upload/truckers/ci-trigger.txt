@@ -1,1 +1,1 @@
-trigger build 92: camera down for the hands 19:48Z
+trigger build 93: camera compromise + finger curl 20:08Z

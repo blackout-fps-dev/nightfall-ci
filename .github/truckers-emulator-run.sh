@@ -84,13 +84,16 @@ sleep 10
 g2=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'Total frames rendered' | grep -oE '[0-9]+')
 awk -v a="${g1:-0}" -v b="${g2:-0}" 'BEGIN{ if (b>a) printf "cockpit fps %.1f\n", (b-a)/10.0; else print "cockpit fps unknown" }' | tee out/fps-cockpit.txt
 
-echo "--- gear up twice and drive ---"
-# the GAS button is 130x130 at anchor (1,0) with a 28,26 offset on a 1280x720 canvas,
-# so its centre is at 0.927 of the width and 0.873 of the height from the top
-tap 0.93 0.417
-sleep 1
-tap 0.93 0.417
-sleep 1
+echo "--- shift into first on the gear pad, then drive ---"
+# the gear pad is the H gate at the bottom centre (176 units at anchor (0.5,0), 120 up), so on a
+# 2340x1080 framebuffer its centre is at 0.500 of the width and 0.816 of the height from the top,
+# and the 1 gate sits at 0.492 / 0.767. Dragging the knob there is what a player does.
+GX0=$(awk -v a=$W 'BEGIN{printf "%d",a*0.500}')
+GY0=$(awk -v a=$H 'BEGIN{printf "%d",a*0.816}')
+GX1=$(awk -v a=$W 'BEGIN{printf "%d",a*0.492}')
+GY1=$(awk -v a=$H 'BEGIN{printf "%d",a*0.767}')
+adb shell input swipe "$GX0" "$GY0" "$GX1" "$GY1" 800 || true
+sleep 2
 GX=$(awk -v a=$W 'BEGIN{printf "%d",a*0.927}')
 GY=$(awk -v a=$H 'BEGIN{printf "%d",a*0.873}')
 echo "holding GAS at $GX,$GY for 20s"

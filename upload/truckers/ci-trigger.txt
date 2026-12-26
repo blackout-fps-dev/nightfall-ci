@@ -1,1 +1,1 @@
-trigger build 77: gear pad logs where the gate is and every tap that reaches it 09:54Z
+trigger build 78: trip display flipped so the digits read the right way round 11:37Z

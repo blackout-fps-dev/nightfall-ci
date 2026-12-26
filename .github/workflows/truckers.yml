@@ -51,6 +51,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -euo pipefail
+          echo "::add-mask::$UNITY_PASSWORD"
+          echo "::add-mask::$UNITY_EMAIL"
           docker run --rm --user root -v "$PWD:/ci" -w /ci \
             -e UNITY_EMAIL -e UNITY_PASSWORD \
             -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
@@ -62,6 +64,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -euo pipefail
+          echo "::add-mask::$UNITY_PASSWORD"
+          echo "::add-mask::$UNITY_EMAIL"
           mkdir -p Builds
           docker run --rm --user root -v "$PWD:/ci" -w /ci \
             -e UNITY_EMAIL -e UNITY_PASSWORD \

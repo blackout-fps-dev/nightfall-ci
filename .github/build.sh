@@ -30,9 +30,19 @@ echo "=== release keystore ==="
 mkdir -p /work/keys
 if [ -n "${NIGHTFALL_KEYSTORE_B64:-}" ]; then
   printf '%s' "$NIGHTFALL_KEYSTORE_B64" | base64 -d > /work/keys/nightfall.jks
+  # the store password and the alias reach Unity through files on disk, never the environment
+  printf '%s' "$NIGHTFALL_KEYSTORE_PASS" > /work/keys/pass.txt
+  chmod 600 /work/keys/pass.txt
   export NIGHTFALL_KEYSTORE=/work/keys/nightfall.jks
-  export NIGHTFALL_KEYSTORE_PASS
-  echo "keystore written: $(stat -c%s /work/keys/nightfall.jks) bytes"
+  KEYTOOL=$(command -v keytool 2>/dev/null || ls /usr/lib/jvm/*/bin/keytool 2>/dev/null | head -1 || true)
+  if [ -z "$KEYTOOL" ]; then
+    KEYTOOL=$(ls /opt/unity/editors/*/Editor/Data/PlaybackEngines/AndroidPlayer/OpenJDK/bin/keytool 2>/dev/null | head -1 || true)
+  fi
+  if [ -n "$KEYTOOL" ] && [ -x "$KEYTOOL" ]; then
+    "$KEYTOOL" -list -keystore /work/keys/nightfall.jks -storepass "$(cat /work/keys/pass.txt)" 2>/dev/null \
+      | grep -m1 -i "PrivateKeyEntry" | sed 's/,.*//' | tr -d '[:space:]' > /work/keys/alias.txt || true
+  fi
+  echo "keystore written: $(stat -c%s /work/keys/nightfall.jks) bytes, alias=$(cat /work/keys/alias.txt 2>/dev/null)"
 else
   echo "NO KEYSTORE SECRET - the debug key would be used"
 fi

@@ -52,6 +52,7 @@ public static class MapBuild
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
         // Mono on Android only allows ARMv7; ARM64 + x86_64 need IL2CPP (this is how the phone build works too).
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Disabled);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
         Debug.Log("MAPBUILD: architectures=" + PlayerSettings.Android.targetArchitectures +
                   " backend=" + PlayerSettings.GetScriptingBackend(BuildTargetGroup.Android));
@@ -95,15 +96,16 @@ public static class MapBuild
             string ext = Path.GetExtension(p).ToLowerInvariant();
             if (ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".exr")
             {
+                if (AssetImporter.GetAtPath(p) == null) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
                 var ti = AssetImporter.GetAtPath(p) as TextureImporter;
-                if (ti == null) continue;
-                ti.maxTextureSize = 1024;
+                if (ti == null) { Debug.LogWarning("MAPBUILD: no texture importer for " + p); continue; }
+                ti.maxTextureSize = 512;
                 ti.mipmapEnabled = true;
                 if (p.Contains("_nor_")) ti.textureType = TextureImporterType.NormalMap;
                 TextureImporterPlatformSettings ps = ti.GetPlatformTextureSettings("Android");
                 ps.name = "Android";
                 ps.overridden = true;
-                ps.maxTextureSize = 1024;
+                ps.maxTextureSize = 512;
                 ps.format = TextureImporterFormat.ASTC_6x6;
                 ps.textureCompression = TextureImporterCompression.Compressed;
                 ti.SetPlatformTextureSettings(ps);
@@ -112,6 +114,7 @@ public static class MapBuild
             }
             else if (ext == ".fbx")
             {
+                if (AssetImporter.GetAtPath(p) == null) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
                 var mi = AssetImporter.GetAtPath(p) as ModelImporter;
                 if (mi == null) continue;
                 mi.generateSecondaryUV = true;

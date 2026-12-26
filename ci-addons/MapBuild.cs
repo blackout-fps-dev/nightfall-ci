@@ -220,35 +220,52 @@ public static class MapBuild
         }
         Debug.Log("MAPBUILD: water surfaces hidden=" + hiddenWater);
 
-        // The blue sheet over the spawn is not a water object by name. Hide anything strongly blue
-        // (or a skybox material) near the spawn and say exactly what it was.
-        int hiddenBlue = 0;
+        // The colour test that used to live here hid legitimate blue props (a container, the flag
+        // banners, the capture ring and the red-dot glass), so it only reports now, it never hides.
         for (int i = 0; i < sceneRenderers.Length; i++)
         {
             Renderer r = sceneRenderers[i];
             if (r == null || !r.gameObject.activeInHierarchy) continue;
-            Vector3 bd = r.bounds.center - c;
-            bd.y = 0f;
-            if (bd.magnitude > 70f) continue;
             Material bm = r.sharedMaterial;
             if (bm == null) continue;
             Color col = Color.white;
-            bool hasCol = false;
-            if (bm.HasProperty("_Color")) { col = bm.GetColor("_Color"); hasCol = true; }
-            else if (bm.HasProperty("_BaseColor")) { col = bm.GetColor("_BaseColor"); hasCol = true; }
-            string sh = bm.shader != null ? bm.shader.name : "";
-            bool blue = hasCol && col.b > 0.35f && col.b > col.r * 1.25f && col.b > col.g * 1.15f;
-            bool sky = sh.ToLowerInvariant().Contains("skybox");
-            if (blue || sky)
+            if (bm.HasProperty("_Color")) col = bm.GetColor("_Color");
+            else if (bm.HasProperty("_BaseColor")) col = bm.GetColor("_BaseColor");
+            if (col.b > 0.35f && col.b > col.r * 1.25f && col.b > col.g * 1.15f)
             {
-                r.gameObject.SetActive(false);
-                hiddenBlue++;
-                Debug.Log("MAPBUILD: hid blue object " + r.name + " mat=" + bm.name + " shader=" + sh +
-                          " color=" + col.ToString("F2") + " size=" + r.bounds.size.ToString("F1") +
+                Vector3 bd = r.bounds.center - c;
+                bd.y = 0f;
+                Debug.Log("MAPBUILD-BLUECAND " + r.name + " mat=" + bm.name + " size=" + r.bounds.size.ToString("F1") +
                           " dist=" + bd.magnitude.ToString("F1"));
             }
         }
-        Debug.Log("MAPBUILD: blue objects hidden=" + hiddenBlue);
+
+        // The white disc on the floor is an effect, not geometry. Name every sprite or particle
+        // renderer near the spawn and hide the ones that are not part of the weapon or the flags.
+        int hiddenFx = 0;
+        for (int i = 0; i < sceneRenderers.Length; i++)
+        {
+            Renderer r = sceneRenderers[i];
+            if (r == null || !r.gameObject.activeInHierarchy) continue;
+            Vector3 fd = r.bounds.center - c;
+            fd.y = 0f;
+            if (fd.magnitude > 12f) continue;
+            Material fm = r.sharedMaterial;
+            string fsh = (fm != null && fm.shader != null) ? fm.shader.name : "";
+            if (!fsh.StartsWith("Sprites/") && !fsh.StartsWith("Particles/") && !fsh.Contains("Legacy Shaders/Particles")) continue;
+            string fn = (r.name ?? "").ToLowerInvariant();
+            bool keep = fn.Contains("glass") || fn.Contains("reticle") || fn.Contains("reddot") ||
+                        fn.Contains("flag") || fn.Contains("ring") || fn.Contains("container") ||
+                        fn.Contains("muzzle") || fn.Contains("sight");
+            Debug.Log("MAPBUILD-FX " + r.name + " mat=" + (fm != null ? fm.name : "NULL") + " shader=" + fsh +
+                      " size=" + r.bounds.size.ToString("F1") + " dist=" + fd.magnitude.ToString("F1") +
+                      " keep=" + keep);
+            if (keep) continue;
+            r.gameObject.SetActive(false);
+            hiddenFx++;
+            Debug.Log("MAPBUILD: hid effect " + r.name + " mat=" + (fm != null ? fm.name : "NULL") + " shader=" + fsh);
+        }
+        Debug.Log("MAPBUILD: effects hidden=" + hiddenFx);
 
         // name every large object near the spawn, so a stray panel is identified even if its colour is not blue
         for (int i = 0; i < sceneRenderers.Length; i++)

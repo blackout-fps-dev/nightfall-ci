@@ -1,1 +1,1 @@
-trigger build 88: retry after licence activation error 18:12Z
+trigger build 89: seat offset for the bulkier rig 18:35Z

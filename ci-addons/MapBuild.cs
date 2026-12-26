@@ -211,8 +211,8 @@ public static class MapBuild
         SpawnProp(root.transform, "modular_airduct_circular_01", c, 1.4f, 10, 8f, 48f);
         for (int i = -5; i <= 5; i++)
         {
-            PlaceFacade(root.transform, "modular_factory_facade", new Vector3(c.x + i * 11f, c.y, c.z + 58.4f), 180f, 8.5f);
-            PlaceFacade(root.transform, "modular_factory_facade", new Vector3(c.x + i * 11f, c.y, c.z - 58.4f), 0f, 8.5f);
+            PlaceFacade(root.transform, "modular_factory_facade", new Vector3(c.x + i * 11f, c.y, c.z + 59.4f), 180f, 8.5f);
+            PlaceFacade(root.transform, "modular_factory_facade", new Vector3(c.x + i * 11f, c.y, c.z - 59.4f), 0f, 8.5f);
         }
         SpawnHanging(root.transform, "caged_hanging_light", c, 6.5f, 12, 6f, 44f);
 
@@ -223,8 +223,8 @@ public static class MapBuild
             lgo.transform.position = new Vector3(c.x + ((i % 3) - 1) * 30f, c.y + 7.2f, c.z + ((i / 3) - 1) * 30f);
             var l = lgo.AddComponent<Light>();
             l.type = LightType.Point;
-            l.range = 44f;
-            l.intensity = 7.5f;
+            l.range = 36f;
+            l.intensity = 4.5f;
             l.color = new Color(1f, 0.88f, 0.72f);
             l.shadows = LightShadows.None;
         }
@@ -313,7 +313,8 @@ public static class MapBuild
             GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             go.transform.SetParent(root, true);
             double a = rnd.NextDouble() * Math.PI * 2.0;
-            double r = minR + rnd.NextDouble() * (maxR - minR);
+            // keep the ground around the player start clear: nothing inside 12 m of the map anchor
+            double r = Mathf.Max(12f, minR) + rnd.NextDouble() * (maxR - minR);
             go.transform.position = new Vector3(c.x + (float)Math.Cos(a) * (float)r, c.y + 40f, c.z + (float)Math.Sin(a) * (float)r);
             go.transform.rotation = Quaternion.Euler(0f, (float)(rnd.NextDouble() * 360.0), 0f);
             float h0 = Size(go).y;
@@ -344,6 +345,16 @@ public static class MapBuild
         if (prefab == null) { Debug.LogWarning("MAPBUILD: missing " + id); return; }
         GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         go.transform.SetParent(root, true);
+        // the facade set ships glass panes; scaled to hall height they read as a huge blue sheet, so switch them off
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            string tag = ((r.name ?? "") + " " + (r.sharedMaterial != null ? r.sharedMaterial.name : "")).ToLowerInvariant();
+            if (tag.Contains("glass") || tag.Contains("window") || tag.Contains("transparent"))
+            {
+                if (r.gameObject.activeSelf) Debug.Log("MAPBUILD: facade part hidden: " + tag);
+                r.gameObject.SetActive(false);
+            }
+        }
         go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         go.transform.position = new Vector3(at.x, at.y + 40f, at.z);
         float h0 = GetBounds(go).size.y;

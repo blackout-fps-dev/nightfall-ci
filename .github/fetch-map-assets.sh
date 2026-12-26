@@ -6,7 +6,7 @@ OUT="${1:-mapassets}"
 mkdir -p "$OUT"
 
 MODELS="modular_factory_facade modular_industrial_pipes_01 modular_airduct_circular_01 caged_hanging_light barrel_03 cardboard_box_01 metal_tool_chest drill_press_01 concrete_road_barrier industrial_storage_cart"
-TEX="concrete_floor_02 concrete_panels"
+TEX="concrete_floor_worn_001 concrete_panels"
 
 for id in $MODELS; do
   d="$OUT/$id"; mkdir -p "$d"

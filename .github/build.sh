@@ -114,6 +114,11 @@ if [ -n "${ASSET_PACKAGE:-}" ] && [ -f "$ASSET_PACKAGE" ]; then
 fi
 
 echo "=== steps 4-5: run the menu item, add the scene, build the APK ==="
+# Unity dumps the whole environment into the build log when a gradle build fails,
+# which would print these three values. They are not needed after this point:
+# the licence is already activated and the keystore is already on disk.
+unset NIGHTFALL_KEYSTORE_B64 NIGHTFALL_KEYSTORE_PASS UNITY_PASSWORD UNITY_EMAIL || true
+echo "secrets removed from the environment: $(env | grep -c 'NIGHTFALL_KEYSTORE\|UNITY_PASSWORD' || true) left"
 if [ "${MAP:-}" = "factory" ]; then METHOD=MapBuild.BuildApkWithMap; else METHOD=NightfallBuild.BuildApk; fi
 echo "=== build method: $METHOD ==="
 set +e

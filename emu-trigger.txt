@@ -1,9 +1,1 @@
-emulator run 7 for truckers-24 - does it drive
-device run: build truckers-29 velocity drive
-device run for truckers-30: body state line
-device run for truckers-31: both bodies on the road
-device run for truckers-32: rolling resistance
-device run for truckers-41: does the world-space cluster appear
-device run for truckers-58: shaped cluster, numbers, bezel, glass; measure triangles and draw calls
-device run for truckers-60: glass controls and the new HUD layout
-device run for truckers-61: baked button colours
+device pass 28: truckers-81, trip display un-mirrored, gear gate probe

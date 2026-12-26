@@ -18,6 +18,10 @@ on:
         description: 'optional .unitypackage URL (a release asset in this repository) to import before building'
         default: ''
         type: string
+      map:
+        description: 'which map the build assembles: factory (CC0 Poly Haven) or none'
+        default: 'factory'
+        type: string
 
 permissions:
   contents: write
@@ -57,6 +61,9 @@ jobs:
           ls -l "$PWD/asset.unitypackage"
           file "$PWD/asset.unitypackage" || true
 
+      - name: fetch the CC0 map assets
+        run: bash .github/fetch-map-assets.sh "$PWD/mapassets"
+
       - name: free disk space for the unity image
         run: |
           df -h /
@@ -75,12 +82,13 @@ jobs:
           NIGHTFALL_KEYSTORE_B64: ${{ secrets.NIGHTFALL_KEYSTORE_B64 }}
           NIGHTFALL_KEYSTORE_PASS: ${{ secrets.NIGHTFALL_KEYSTORE_PASS }}
           ASSET_PACKAGE: ${{ inputs.asset_package != '' && '/ci/asset.unitypackage' || '' }}
+          MAP: ${{ inputs.map || 'factory' }}
           IMAGE: ${{ inputs.image }}
         run: |
           set -euo pipefail
           mkdir -p Builds
           docker run --rm --user root -v "$PWD:/ci" -w /ci \
-            -e UNITY_EMAIL -e UNITY_PASSWORD -e NIGHTFALL_KEYSTORE_B64 -e NIGHTFALL_KEYSTORE_PASS -e ASSET_PACKAGE \
+            -e UNITY_EMAIL -e UNITY_PASSWORD -e NIGHTFALL_KEYSTORE_B64 -e NIGHTFALL_KEYSTORE_PASS -e ASSET_PACKAGE -e MAP \
             -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
             "$IMAGE" bash -lc 'git config --global --add safe.directory /ci/src; bash /ci/.github/build.sh'
 

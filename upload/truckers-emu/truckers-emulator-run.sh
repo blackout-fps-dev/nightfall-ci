@@ -88,11 +88,22 @@ echo "--- shift into first on the gear pad, then drive ---"
 # the gear pad moved to the left side: anchor (0,0), pivot centre, anchoredPosition (190,320),
 # 208x208, gates at +-0.55 of the half-size (68 units). On a 2340x1080 framebuffer the canvas is
 # 1413x652 units, so the 1 gate (local -13.6, +37.4) sits at 176.4/1413 = 0.1248 across and
-# 357.4/652 = 0.5482 up from the bottom, i.e. 0.4518 down from the top. A tap on a gate shifts;
-# the drag is only for feel, and at the emulator's frame rate a swipe collapses into one touch.
-tap 0.1248 0.4518
-sleep 3
-tap 0.1248 0.4518
+# 357.4/652 = 0.5482 up from the bottom, i.e. 0.4518 down from the top. A tap on a gate shifts.
+gear_of() {
+  adb logcat -d -v time 2>/dev/null | grep -a "TRUCKERS: drive speed" | tail -1 | grep -oE "gear -?[0-9]+" | tail -1
+}
+probe() {
+  echo "probe $1,$2" | tee -a out/gear-probe.txt
+  tap "$1" "$2"
+  sleep 3
+  adb logcat -d -v time 2>/dev/null | grep -a "TRUCKERS: gear pad" | tail -1 | tee -a out/gear-probe.txt
+  g=$(gear_of); echo "  now $g" | tee -a out/gear-probe.txt
+  case "$g" in "gear 1"*) return 0;; *) return 1;; esac
+}
+got=1
+probe 0.1248 0.4518 || probe 0.1248 0.40 || probe 0.1248 0.50 || probe 0.10 0.4518 || \
+  probe 0.17 0.4518 || probe 0.1248 0.56 || got=0
+if [ "$got" = "0" ]; then echo "no gate tap landed in first" | tee -a out/gear-probe.txt; fi
 
 GX=$(awk -v a=$W 'BEGIN{printf "%d",a*0.927}')
 GY=$(awk -v a=$H 'BEGIN{printf "%d",a*0.873}')

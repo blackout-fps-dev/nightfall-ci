@@ -1,5 +1,5 @@
-trigger build 59: the automatic box pulls away out of neutral (build 58 sat at 0 km/h) 03:25Z
-
 trigger build 60: dash plastic, fuel and temperature dials, warning lamps, trip display 04:00Z
 
 trigger build 61: mirrors, the in-cab gear lever with its H gate, cluster raised clear of the wheel 04:26Z
+
+trigger build 62: cluster laid out in the visible band, mirrors render for the stills 04:52Z

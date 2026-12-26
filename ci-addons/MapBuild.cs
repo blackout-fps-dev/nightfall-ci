@@ -150,6 +150,9 @@ public static class MapBuild
         floor.transform.position = c;
         floor.transform.localScale = new Vector3(12f, 1f, 12f); // 120 m x 120 m
         floor.GetComponent<Renderer>().sharedMaterial = floorMat;
+        Debug.Log("MAPBUILD: floor mat=" + (floor.GetComponent<Renderer>().sharedMaterial != null ? floor.GetComponent<Renderer>().sharedMaterial.name : "NULL") +
+                  " texture=" + (floorMat != null && floorMat.mainTexture != null ? floorMat.mainTexture.name : "NULL") +
+                  " y=" + floor.transform.position.y.ToString("F2") + " scale=" + floor.transform.localScale.ToString("F0"));
 
         AddBox(root.transform, "WallNorth", c + new Vector3(0f, 5f, 60f), new Vector3(121f, 10f, 0.6f), wallMat);
         AddBox(root.transform, "WallSouth", c + new Vector3(0f, 5f, -60f), new Vector3(121f, 10f, 0.6f), wallMat);
@@ -164,36 +167,66 @@ public static class MapBuild
                 AddBox(root.transform, "Column_" + i + "_" + j, p, new Vector3(1.4f, 10f, 1.4f), wallMat);
             }
 
-        SpawnProp(root.transform, "barrel_03", c, 1.05f, 14, 5f, 52f);
-        SpawnProp(root.transform, "cardboard_box_01", c, 0.75f, 16, 4f, 52f);
-        SpawnProp(root.transform, "metal_tool_chest", c, 1.0f, 5, 6f, 45f);
-        SpawnProp(root.transform, "drill_press_01", c, 1.8f, 3, 8f, 42f);
-        SpawnProp(root.transform, "concrete_road_barrier", c, 0.9f, 8, 6f, 50f);
-        SpawnProp(root.transform, "industrial_storage_cart", c, 1.2f, 4, 5f, 45f);
-        SpawnProp(root.transform, "modular_industrial_pipes_01", c, 3.2f, 6, 10f, 50f);
-        SpawnProp(root.transform, "modular_airduct_circular_01", c, 1.4f, 5, 12f, 45f);
-        SpawnProp(root.transform, "modular_factory_facade", c, 6.0f, 8, 30f, 56f);
-        SpawnHanging(root.transform, "caged_hanging_light", c, 6.5f, 9, 12f, 40f);
+        SpawnProp(root.transform, "barrel_03", c, 1.05f, 26, 3f, 54f);
+        SpawnProp(root.transform, "cardboard_box_01", c, 0.75f, 30, 2.5f, 54f);
+        SpawnProp(root.transform, "metal_tool_chest", c, 1.0f, 9, 3f, 48f);
+        SpawnProp(root.transform, "drill_press_01", c, 1.8f, 6, 6f, 45f);
+        SpawnProp(root.transform, "concrete_road_barrier", c, 0.9f, 14, 4f, 52f);
+        SpawnProp(root.transform, "industrial_storage_cart", c, 1.2f, 8, 3f, 48f);
+        SpawnProp(root.transform, "modular_industrial_pipes_01", c, 3.2f, 12, 6f, 52f);
+        SpawnProp(root.transform, "modular_airduct_circular_01", c, 1.4f, 10, 8f, 48f);
+        SpawnProp(root.transform, "modular_factory_facade", c, 6.0f, 14, 18f, 56f);
+        SpawnHanging(root.transform, "caged_hanging_light", c, 6.5f, 14, 6f, 44f);
 
         for (int i = 0; i < 9; i++)
         {
             var lgo = new GameObject("WorkLight_" + i);
             lgo.transform.SetParent(root.transform, true);
-            lgo.transform.position = new Vector3(c.x + ((i % 3) - 1) * 30f, c.y + 7.6f, c.z + ((i / 3) - 1) * 30f);
+            lgo.transform.position = new Vector3(c.x + ((i % 3) - 1) * 30f, c.y + 7.2f, c.z + ((i / 3) - 1) * 30f);
             var l = lgo.AddComponent<Light>();
             l.type = LightType.Point;
-            l.range = 28f;
-            l.intensity = 2.8f;
-            l.color = new Color(1f, 0.93f, 0.82f);
-            l.shadows = LightShadows.None;
+            l.range = 34f;
+            l.intensity = 5.2f;
+            l.color = new Color(1f, 0.88f, 0.72f);
+            l.shadows = (i == 4) ? LightShadows.Hard : LightShadows.None;
+        }
+        for (int i = 0; i < 4; i++)
+        {
+            var sgo = new GameObject("WorkSpot_" + i);
+            sgo.transform.SetParent(root.transform, true);
+            sgo.transform.position = new Vector3(c.x + ((i % 2) - 0.5f) * 34f, c.y + 8.4f, c.z + ((i / 2) - 0.5f) * 34f);
+            sgo.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            var sp = sgo.AddComponent<Light>();
+            sp.type = LightType.Spot;
+            sp.range = 30f;
+            sp.spotAngle = 70f;
+            sp.intensity = 6.5f;
+            sp.color = new Color(0.95f, 0.93f, 0.85f);
+            sp.shadows = (i == 0) ? LightShadows.Hard : LightShadows.None;
         }
 
+        // night: his sun becomes a dim moon, the sky goes dark, fog closes the far end of the hall
+        var sceneLights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+        foreach (var dl in sceneLights)
+        {
+            if (dl.type != LightType.Directional) continue;
+            dl.intensity = 0.10f;
+            dl.color = new Color(0.52f, 0.62f, 0.88f);
+            dl.shadows = LightShadows.Soft;
+            Debug.Log("MAPBUILD: dimmed the directional light " + dl.name);
+        }
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.009f;
-        RenderSettings.fogColor = new Color(0.045f, 0.05f, 0.055f);
+        RenderSettings.fogDensity = 0.022f;
+        RenderSettings.fogColor = new Color(0.03f, 0.035f, 0.042f);
         RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.10f, 0.11f, 0.13f);
+        RenderSettings.ambientLight = new Color(0.055f, 0.06f, 0.075f);
+        RenderSettings.skybox = null;
+        foreach (var cam in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+        {
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.015f, 0.018f, 0.025f);
+        }
         Debug.Log("MAPBUILD: factory assembled around " + c.ToString("F1"));
     }
 

@@ -1,1 +1,1 @@
-trigger build 79: driver body + wheel pivot + camera anchor off the rim 14:41Z
+trigger build 80: wr clash fixed, driver + wheel pivot 14:58Z

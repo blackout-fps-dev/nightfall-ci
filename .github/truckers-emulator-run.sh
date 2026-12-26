@@ -66,12 +66,15 @@ echo "frames ${f1:-0} -> ${f2:-0}" | tee out/fps-chase.txt
 awk -v a="${f1:-0}" -v b="${f2:-0}" 'BEGIN{ if (b>a) printf "chase fps %.1f\n", (b-a)/10.0; else print "chase fps unknown" }' | tee -a out/fps-chase.txt
 
 echo "--- start the engine ---"
-tap 0.93 0.565
+# the HUD canvas scales with the screen (ScaleWithScreenSize, match 0.5): on a 2340x1080
+# framebuffer the canvas is 1413x652 units at 1.656, so ENGINE's centre sits at
+# 0.9406 of the width and 0.1074 of the height from the top
+tap 0.9406 0.1074
 sleep 3
 shot 02-engine.png
 
-echo "--- switch to the cab (CAMERA button, top right) ---"
-tap 0.93 0.06
+echo "--- switch to the cab (CAM button, top right, beside ENGINE) ---"
+tap 0.8415 0.1074
 sleep 4
 shot 03-cockpit.png
 
@@ -102,7 +105,7 @@ sleep 2
 shot 04-driving-cab.png
 
 echo "--- back to the outside while moving ---"
-tap 0.93 0.06
+tap 0.8415 0.1074
 sleep 5
 shot 05-driving-outside.png
 

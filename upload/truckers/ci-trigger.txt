@@ -1,1 +1,1 @@
-trigger build 76: pull the fuel and temperature pod out of the cluster so the cab is clean 08:59Z
+trigger build 77: gear pad logs where the gate is and every tap that reaches it 09:54Z

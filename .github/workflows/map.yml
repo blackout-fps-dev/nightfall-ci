@@ -61,6 +61,13 @@ jobs:
           ls -l "$PWD/asset.unitypackage"
           file "$PWD/asset.unitypackage" || true
 
+      - name: mask the secrets before anything can print them
+        run: |
+          echo "::add-mask::${{ secrets.UNITY_PASSWORD }}"
+          echo "::add-mask::${{ secrets.NIGHTFALL_KEYSTORE_PASS }}"
+          echo "::add-mask::${{ secrets.NIGHTFALL_KEYSTORE_B64 }}"
+          echo "::add-mask::${{ secrets.NIGHTFALL_TOKEN }}"
+
       - name: fetch the CC0 map assets
         run: bash .github/fetch-map-assets.sh "$PWD/mapassets"
 

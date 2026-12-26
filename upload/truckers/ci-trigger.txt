@@ -1,1 +1,1 @@
-trigger build 91: grips at four and eight 19:24Z
+trigger build 92: camera down for the hands 19:48Z

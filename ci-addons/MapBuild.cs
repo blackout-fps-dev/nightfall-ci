@@ -50,8 +50,10 @@ public static class MapBuild
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.Mono2x);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
+        Debug.Log("MAPBUILD: architectures=" + PlayerSettings.Android.targetArchitectures +
+                  " backend=" + PlayerSettings.GetScriptingBackend(BuildTargetGroup.Android));
         PlayerSettings.Android.bundleVersionCode = 1;
         PlayerSettings.bundleVersion = "0.1.0";
 
@@ -84,6 +86,7 @@ public static class MapBuild
     static void ConfigureImportedAssets()
     {
         if (!Directory.Exists(Src)) { Debug.LogWarning("MAPBUILD: no " + Src); return; }
+        AssetDatabase.Refresh();
         int tex = 0, mod = 0;
         foreach (string f in Directory.GetFiles(Src, "*.*", SearchOption.AllDirectories))
         {

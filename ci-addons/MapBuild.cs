@@ -220,6 +220,50 @@ public static class MapBuild
         }
         Debug.Log("MAPBUILD: water surfaces hidden=" + hiddenWater);
 
+        // The blue sheet over the spawn is not a water object by name. Hide anything strongly blue
+        // (or a skybox material) near the spawn and say exactly what it was.
+        int hiddenBlue = 0;
+        for (int i = 0; i < sceneRenderers.Length; i++)
+        {
+            Renderer r = sceneRenderers[i];
+            if (r == null || !r.gameObject.activeInHierarchy) continue;
+            Vector3 bd = r.bounds.center - c;
+            bd.y = 0f;
+            if (bd.magnitude > 70f) continue;
+            Material bm = r.sharedMaterial;
+            if (bm == null) continue;
+            Color col = Color.white;
+            bool hasCol = false;
+            if (bm.HasProperty("_Color")) { col = bm.GetColor("_Color"); hasCol = true; }
+            else if (bm.HasProperty("_BaseColor")) { col = bm.GetColor("_BaseColor"); hasCol = true; }
+            string sh = bm.shader != null ? bm.shader.name : "";
+            bool blue = hasCol && col.b > 0.35f && col.b > col.r * 1.25f && col.b > col.g * 1.15f;
+            bool sky = sh.ToLowerInvariant().Contains("skybox");
+            if (blue || sky)
+            {
+                r.gameObject.SetActive(false);
+                hiddenBlue++;
+                Debug.Log("MAPBUILD: hid blue object " + r.name + " mat=" + bm.name + " shader=" + sh +
+                          " color=" + col.ToString("F2") + " size=" + r.bounds.size.ToString("F1") +
+                          " dist=" + bd.magnitude.ToString("F1"));
+            }
+        }
+        Debug.Log("MAPBUILD: blue objects hidden=" + hiddenBlue);
+
+        // name every large object near the spawn, so a stray panel is identified even if its colour is not blue
+        for (int i = 0; i < sceneRenderers.Length; i++)
+        {
+            Renderer r = sceneRenderers[i];
+            if (r == null || !r.gameObject.activeInHierarchy) continue;
+            Vector3 bd = r.bounds.center - c;
+            bd.y = 0f;
+            if (bd.magnitude > 70f) continue;
+            if (r.bounds.size.magnitude < 8f) continue;
+            Debug.Log("MAPBUILD-BIG " + r.name + " mat=" + (r.sharedMaterial != null ? r.sharedMaterial.name : "NULL") +
+                      " size=" + r.bounds.size.ToString("F1") + " pos=" + r.bounds.center.ToString("F1") +
+                      " dist=" + bd.magnitude.ToString("F1"));
+        }
+
         for (int i = 0; i < sceneRenderers.Length; i++)
         {
             Renderer r = sceneRenderers[i];

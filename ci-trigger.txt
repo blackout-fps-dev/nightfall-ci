@@ -39,3 +39,5 @@ trigger build 55: glass reflection line 22:55Z
 trigger build 56: shadow-casting cab lamp and binnacle backlight 23:23Z
 
 trigger build 57: round glass controls, dev readouts gone 23:54Z
+
+trigger build 58: button colours baked into the discs 00:38Z

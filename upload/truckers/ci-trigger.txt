@@ -1,1 +1,1 @@
-trigger build 78: trip display flipped so the digits read the right way round 11:37Z
+trigger build 79: driver body + wheel pivot + camera anchor off the rim 14:41Z

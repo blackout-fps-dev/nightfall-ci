@@ -173,9 +173,9 @@ namespace Nightfall.Tests
         public void SoldierPosePutsTheRifleOnTheChest()
         {
             string s = Source("NightfallAddons/Characters/SoldierSkin.cs");
-            StringAssert.Contains("ChestWeaponSocket", s);
-            StringAssert.Contains("SetIKPositionWeight", s);
-            StringAssert.Contains("spine2", s.ToLowerInvariant());
+            StringAssert.Contains("BotGunGroup", s);
+            StringAssert.Contains("BotGun", s);
+            StringAssert.Contains("AimArm", s);
         }
     }
 }

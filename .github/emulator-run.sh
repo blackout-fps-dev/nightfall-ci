@@ -172,7 +172,7 @@ shot 07-move.png
 # the drain, the empty state and the sprint block to show up in the log and in a frame
 echo "--- hold the stick up for 8 s: sprint until the stamina bar empties ---"
 adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.82}')" \
-                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.58}')" 8000 || true
+                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.38}')" 8000 || true
 sleep 1
 shot 07b-sprint-drained.png
 

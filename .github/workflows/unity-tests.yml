@@ -1,0 +1,103 @@
+name: unity-tests
+
+# Unity tests for NIGHTFALL. The recipe is the one proven in blackout-fps-dev/unity-tests-sandbox
+# (EditMode 2/2, PlayMode 1/1 on unityci/editor:ubuntu-6000.3.30f1-base-4): activate the personal
+# licence with Unity.Licensing.Client, create a project, drop the game's Assets in, add the test
+# framework, run both suites, and FAIL when no NUnit XML comes out.
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: 'unityci editor image'
+        default: 'unityci/editor:ubuntu-6000.3.30f1-base-4'
+        type: string
+      source_ref:
+        description: 'branch or commit of the private game repo to test'
+        default: 'main'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-tests-${{ inputs.source_ref || 'main' }}
+  cancel-in-progress: true
+
+jobs:
+  unity-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fetch the game project from the private repository
+        env:
+          TOKEN: ${{ secrets.NIGHTFALL_TOKEN }}
+        run: |
+          set -euo pipefail
+          rm -rf src
+          git clone "https://x-access-token:${TOKEN}@github.com/blackout-fps-dev/nightfall.git" src
+          git -C src checkout "${{ inputs.source_ref || 'main' }}"
+          cd src && git log -1 --format='%H %ad %s'
+
+      - name: free disk space for the unity image
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: pull the unity editor image
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          echo "image: $IMAGE"
+          docker pull "$IMAGE"
+
+      - name: create the project, run EditMode and PlayMode tests
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          IMAGE: ${{ inputs.image }}
+        run: |
+          set -uo pipefail
+          mkdir -p out/logs out/results
+          docker run --rm --user root -v "$PWD:/ci" -w /ci \
+            -e UNITY_EMAIL -e UNITY_PASSWORD \
+            -e LIBGL_ALWAYS_SOFTWARE=1 -e GALLIUM_DRIVER=llvmpipe \
+            "$IMAGE" bash -lc 'bash /ci/.github/run-nightfall-tests.sh'
+          echo "container exit=$?"
+          ls -l out/results || true
+          cat out/step-summary.md 2>/dev/null | tail -120 || true
+
+      - name: job summary
+        if: always()
+        run: |
+          cat out/step-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no step summary" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo ""
+            echo "### summary.json"
+            echo '```json'
+            cat out/results/summary.json 2>/dev/null || echo '{"error":"no summary produced"}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: keep the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightfall-test-results
+          path: |
+            out/results
+            out/logs
+          if-no-files-found: warn
+
+      - name: the run fails when there are no test results
+        if: always()
+        run: |
+          if ! ls out/results/*.xml >/dev/null 2>&1; then
+            echo "NO TEST RESULTS - the run does not count as passing" >&2
+            exit 1
+          fi
+          echo "test result files: $(ls out/results/*.xml | wc -l)"

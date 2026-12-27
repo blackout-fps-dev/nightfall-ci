@@ -176,6 +176,14 @@ adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$
 sleep 1
 shot 07b-sprint-drained.png
 
+# photo mode pins the nearest soldier in front of the camera so the rifle carry can be judged
+echo "--- photo mode: pin a soldier in front of the camera ---"
+tap 0.216 0.385
+sleep 3
+shot 15-photo-bot.png
+sleep 2
+shot 15b-photo-bot.png
+
 echo "--- if the round has ended, tap PLAY AGAIN so the clip is live play ---"
 tap 0.50 0.592
 sleep 2

@@ -30,6 +30,16 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 
+# a headless emulator can boot with the screen off and the keyguard up; the launched activity is
+# then paused one second after it starts, which is exactly the APP_CMD_PAUSE seen in the logs.
+echo "--- wake the device and keep it awake ---"
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
+adb shell settings put system screen_off_timeout 2147483647 || true
+adb shell svc power stayon true || true
+adb shell am broadcast -a android.intent.action.USER_PRESENT > /dev/null 2>&1 || true
+echo "screen state: $(adb shell dumpsys power | grep -m1 -i 'mWakefulness=' | tr -d '\r')"
+
 echo "--- install ---"
 adb shell pm list packages -3 | tr -d '\r' | sort > /tmp/before.txt
 if ! adb install -r -g app.apk > out/install.txt 2>&1; then

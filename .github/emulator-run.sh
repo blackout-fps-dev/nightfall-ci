@@ -74,7 +74,31 @@ echo "activity: $act"
 
 echo "--- launch ---"
 adb logcat -c || true
-adb shell am start -W -n "$act" > out/am-start.txt 2>&1 || true
+# the launcher is still finishing its own cold start right after boot and can take the foreground
+# back a moment after the game launches; the game then gets APP_CMD_PAUSE before it ever gets a
+# window and quits (pid gone, clean exit 0, no frames). Settle first, then verify the game really
+# holds the foreground and relaunch once if it does not.
+sleep 3
+: > out/am-start.txt
+launch_once() {
+  adb shell am start -W -n "$act" >> out/am-start.txt 2>&1 || true
+  sleep 4
+  local focus pid
+  focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r') || true
+  pid=$(adb shell pidof "$pkg" | tr -d '\r') || true
+  echo "focus: ${focus:-unknown}"
+  echo "pid: ${pid:-none}"
+  case "$focus" in
+    *"$pkg"*) if [ -n "$pid" ]; then return 0; fi ;;
+  esac
+  return 1
+}
+if ! launch_once; then
+  echo "--- launch did not hold the foreground, retrying once ---"
+  adb shell am force-stop "$pkg" || true
+  sleep 2
+  launch_once || echo "launch retry also did not hold the foreground"
+fi
 cat out/am-start.txt
 
 # the game runs in landscape, so the framebuffer size is not wm size; take it from a shot

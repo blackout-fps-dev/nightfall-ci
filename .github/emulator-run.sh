@@ -168,6 +168,14 @@ adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$
 sleep 4
 shot 07-move.png
 
+# the stamina bar only empties after ~4.5 s of sprinting, so hold the stick pushed up long enough for
+# the drain, the empty state and the sprint block to show up in the log and in a frame
+echo "--- hold the stick up for 8 s: sprint until the stamina bar empties ---"
+adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.82}')" \
+                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.58}')" 8000 || true
+sleep 1
+shot 07b-sprint-drained.png
+
 echo "--- if the round has ended, tap PLAY AGAIN so the clip is live play ---"
 tap 0.50 0.592
 sleep 2

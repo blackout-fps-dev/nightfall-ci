@@ -91,7 +91,7 @@ cat > "$PROJ/Assets/Tests/EditMode/EditModeTests.asmdef" <<'ASMDEF'
 {
     "name": "Nightfall.EditModeTests",
     "rootNamespace": "",
-    "references": [],
+    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
@@ -107,7 +107,7 @@ cat > "$PROJ/Assets/Tests/PlayMode/PlayModeTests.asmdef" <<'ASMDEF'
 {
     "name": "Nightfall.PlayModeTests",
     "rootNamespace": "",
-    "references": [],
+    "references": ["UnityEngine.TestRunner"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

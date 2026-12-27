@@ -124,6 +124,16 @@ echo "--- let the scene load (${WAIT}s) ---"
 sleep "$WAIT"
 shot 02-hud.png
 
+# photo mode pins the nearest soldier in front of the camera so the rifle carry can be judged; it runs
+# straight after the scene settles, while the round is still live and no end-of-match panel covers him
+echo "--- photo mode: pin a soldier in front of the camera ---"
+tap 0.216 0.385
+sleep 3
+shot 15-photo-bot.png
+sleep 2
+shot 15b-photo-bot.png
+tap 0.216 0.385
+
 echo "--- reload: the frames that matter ---"
 # spend a few rounds first, otherwise RLD has nothing to do
 tap 0.86 0.78; sleep 1
@@ -175,14 +185,6 @@ adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$
                      "$(awk -v a=$W 'BEGIN{printf "%d",a*0.11}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.38}')" 8000 || true
 sleep 1
 shot 07b-sprint-drained.png
-
-# photo mode pins the nearest soldier in front of the camera so the rifle carry can be judged
-echo "--- photo mode: pin a soldier in front of the camera ---"
-tap 0.216 0.385
-sleep 3
-shot 15-photo-bot.png
-sleep 2
-shot 15b-photo-bot.png
 
 echo "--- if the round has ended, tap PLAY AGAIN so the clip is live play ---"
 tap 0.50 0.592

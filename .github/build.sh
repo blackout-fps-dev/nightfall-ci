@@ -123,6 +123,17 @@ if [ -n "${ASSET_PACKAGE:-}" ] && [ -f "$ASSET_PACKAGE" ]; then
   grep -a "NIGHTFALL-INVENTORY" /work/inventory.log | head -120 || true
 fi
 
+echo "=== warm-up sessions: let Unity import the downloaded fbx files before the real build ==="
+# CharacterSetup is [InitializeOnLoad]: in the first session it downloads the fbx files, but the
+# importer is not available yet inside that same run, so the soldier prefab came out empty. Two
+# short extra sessions give Unity the startup import it needs before the real build looks for it.
+for warm in 1 2; do
+  $UNITY -batchmode -nographics -projectPath "$PROJ" -quit -logFile "/work/warm$warm.log" || true
+  echo "warm session $warm: $(grep -ac NFSKIN "/work/warm$warm.log" 2>/dev/null || echo 0) NFSKIN lines"
+  grep -a "NFSKIN" "/work/warm$warm.log" 2>/dev/null | tail -4 || true
+  if [ -f "$PROJ/Assets/Resources/NightfallSoldier.prefab" ]; then echo "warm session $warm: soldier prefab exists"; fi
+done
+
 echo "=== steps 4-5: run the menu item, add the scene, build the APK ==="
 # Unity dumps the whole environment into the build log when a gradle build fails,
 # which would print these three values. They are not needed after this point:

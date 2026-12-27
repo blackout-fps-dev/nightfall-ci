@@ -164,6 +164,14 @@ sleep 2
 adb pull /sdcard/gameplay.mp4 out/gameplay.mp4 2>/dev/null && ls -l out/gameplay.mp4 || echo "no video pulled"
 shot 08-fire.png
 
+echo "--- hold FIRE for 2 s so the burst bloom can be measured ---"
+# a tap fires one shot and the bloom decays before the next one, so hold the button instead
+adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.86}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.78}')" \
+                     "$(awk -v a=$W 'BEGIN{printf "%d",a*0.86}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.78}')" 2000 || true
+sleep 1
+shot 08b-burst.png
+grep -a 'SHOT' /dev/null 2>/dev/null || true
+
 sleep 20
 shot 09-after-30s.png
 
